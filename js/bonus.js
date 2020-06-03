@@ -13,21 +13,21 @@
  *    % Pelaajien nimet
  *    % Pelilaudan koko sliderilla
  *    % Laudan koko välillä 4x4 - 16x16
- *    - Molemmille pelaajille annettava nimi
+ *    % Molemmille pelaajille annettava nimi
  *    - Nimi ei saa olla pelkkää whitespacea (oma)
  *    - Pelaajien nimien oltava erit (oma)
  *    % Asetukset eivät saa näkyä pelin aikana.
  * - Pelinäkymä
  *    % Pelaajien nimet laudan vieressä
  *    % Nimien yhteydessä pelaajan laudalla olevien nappuloiden lukumäärä.
- *    - Pelinappulat siirretään laudalle drag & dropilla
+ *    % Pelinappulat siirretään laudalle drag & dropilla
  *    - Sallitut siirtoruudut korostetaan laudalla
  *    - Nappulan pudotus on sallittua vain sääntöjen mukaisiin ruutuihin.
- *    - Sääntöjen oltava wikipedian sivun mukaiset
- *    - Pelin päätyttyä voittajan nimi ja nappuloiden määrä korostetaan.
+ *    - Sääntöjen oltava wikipedian sivun mukaiset (https://fi.wikipedia.org/wiki/Othello_(lautapeli) )
+ *    % Pelin päätyttyä voittajan nimi ja nappuloiden määrä korostetaan.
  * - Tyyli
- *    - Pelilaudan on hyödynnettävä koko selainikkunan vapaa tila (!!!), mutta
- *      säilytettävä pelialueen suhteet järkevinä!
+ *    - Pelilaudan on hyödynnettävä koko selainikkunan vapaa tila (!!!),
+ *      mutta säilytettävä pelialueen suhteet järkevinä!
  *    - Sovelluksen oltava responsiivinen: toimittava myös kännykällä.
  */
 class App extends React.Component {
@@ -38,8 +38,8 @@ class App extends React.Component {
       nakyma: 'peli',
       nimi1: 'Pinja',
       nimi2: 'Pekka',
-      laudanKoko: 4, // ruutua per sivu
-      ruudunKoko: '60', //pikseliä
+      laudanKoko: 2, // ruutua per laudan sivu
+      ruudunKoko: '120', //pikseliä
       // TODO ruudun koon asettaminen suhteessa ikkunan ja laudan dimensioihin!
     };
 
@@ -155,10 +155,7 @@ class Peli extends React.Component {
   constructor(props) {
     super(props);
 
-    let ruudutAlku = [];
-    for (let i = 0; i < props.laudanKoko; i++) {
-      ruudutAlku.push(Array(props.laudanKoko).fill(0));
-    }
+    let ruudutAlku = this.annaAloitusAsetelma(props.laudanKoko);
 
     this.state = {
       laudalla1: 0,
@@ -166,11 +163,26 @@ class Peli extends React.Component {
       vapaitaRuutuja: props.laudanKoko * props.laudanKoko,
       vuoro: 1,
       ruudut: ruudutAlku,
+      voittaja: null,
     };
 
-    this.kasitteleDragStart = this.kasitteleDragStart.bind(this);
-    // this.kasitteleClick = this.kasitteleClick.bind(this);
     this.kopioiRuudut = this.kopioiRuudut.bind(this);
+    this.kasitteleDragStart = this.kasitteleDragStart.bind(this);
+    this.kasitteleDrop = this.kasitteleDrop.bind(this);
+    this.laskeVoittaja = this.laskeVoittaja.bind(this);
+    this.annaAloitusAsetelma = this.annaAloitusAsetelma.bind(this);
+    this.annaIlmoitus = this.annaIlmoitus.bind(this);
+    this.annaVoittajaTeksti = this.annaVoittajaTeksti.bind(this);
+  }
+
+  annaAloitusAsetelma(laudanKoko) {
+    let ruudutAlku = [];
+    for (let i = 0; i < laudanKoko; i++) {
+      ruudutAlku.push(Array(laudanKoko).fill(0));
+    }
+    // TODO aloitusasetelma: https://www.wikihow.com/Play-Othello
+
+    return ruudutAlku;
   }
 
   kopioiRuudut(ruudut) {
@@ -178,6 +190,7 @@ class Peli extends React.Component {
     for (let rivi of ruudut) {
       uudetRuudut.push(Array.from(rivi));
     }
+    return uudetRuudut;
   }
 
   kasitteleDragStart(event) {
@@ -185,43 +198,99 @@ class Peli extends React.Component {
   }
 
   kasitteleDrop(event, rivi, sarake) {
+    let ruudut = this.state.ruudut;
+    if (ruudut[rivi][sarake] !== 0) {
+      // ruudussa on jo nappula, poistutaan
+      return;
+    }
     let pelaaja = event.dataTransfer.getData('pelaaja');
+    let uudetRuudut = this.kopioiRuudut(ruudut);
+    uudetRuudut[rivi][sarake] = +pelaaja;
 
-    // TODO this ei viittaa Peliin, vaan Ruutuun josta tapahtuma alkoi!
-    let uudetRuudut = this.kopioiRuudut(this.state.ruudut); // ONGELMA ^
-    uudetRuudut[rivi][sarake] = pelaaja;
-    this.setState({ ruudut: uudetRuudut });
+    let pelaajaVuorossa = pelaaja == '1' ? 2 : 1;
+    let laudallaKuka = 'laudalla' + pelaaja;
+    let laudallaPaivitetty = ++this.state[laudallaKuka];
+
+    this.setState({
+      ruudut: uudetRuudut,
+      vuoro: pelaajaVuorossa,
+      [laudallaKuka]: laudallaPaivitetty,
+      vapaitaRuutuja: --this.state.vapaitaRuutuja,
+    });
+    if (this.state.vapaitaRuutuja === 0) {
+      let voittaja = this.laskeVoittaja();
+      this.setState({ voittaja: voittaja });
+    }
   }
 
-  // kasitteleClick(event) {
-  //   console.log('klikattiin ' + event.target + ' nappula...');
-  // }
+  laskeVoittaja() {
+    let laudalla1 = this.state.laudalla1;
+    let laudalla2 = this.state.laudalla2;
+    if (laudalla1 < laudalla2) {
+      return 2;
+    } else if (laudalla2 < laudalla1) {
+      return 1;
+    } else {
+      return 0;
+    }
+  }
+
+  annaIlmoitus(voittaja) {
+    let ilmoitus;
+    if (voittaja === null) {
+      let vuorossaOlevanNimi = this.props['nimi' + this.state.vuoro];
+      ilmoitus = 'Vuorossa: ' + vuorossaOlevanNimi;
+    } else {
+      ilmoitus = this.annaVoittajaTeksti(voittaja);
+    }
+    return ilmoitus;
+  }
+
+  annaVoittajaTeksti(voittaja) {
+    if (0 < voittaja) {
+      let voittajanNimi = this.props['nimi' + voittaja];
+      return voittajanNimi + ' voitti pelin!';
+    } else if (voittaja === 0) {
+      return 'Tuli tasapeli!';
+    } else {
+      return null;
+    }
+  }
 
   render() {
+    // Jos peli ei ole päättynyt, niin näytetään kenen vuoro on seuraavaksi.
+    // Muuten ilmoitetaan voittaja.
+    let ilmoitus = this.annaIlmoitus(this.state.voittaja);
     /* jshint ignore:start */
     return (
-      <div id="pelialue">
-        {/* TODO kenen vuoro, siirrettävät pelinappulat...*/}
-        <PelaajanTiedot
-          nimi={this.props.nimi1}
-          pelaaja="1"
-          laudalla={this.state.laudalla1}
-          ruudunKoko={this.props.ruudunKoko}
-          onDragStart={this.kasitteleDragStart}
-        />
-        <Lauta
-          laudanKoko={this.props.laudanKoko}
-          ruudunKoko={this.props.ruudunKoko}
-          ruudut={this.state.ruudut}
-          onDrop={this.kasitteleDrop}
-        />
-        <PelaajanTiedot
-          nimi={this.props.nimi2}
-          pelaaja="2"
-          laudalla={this.state.laudalla2}
-          ruudunKoko={this.props.ruudunKoko}
-          onDragStart={this.kasitteleDragStart}
-        />
+      <div id="div-pelialue">
+        <h3 id="ilmoitus">{ilmoitus}</h3>
+        <div id="div-tiedot-ja-lauta">
+          {/* TODO kenen vuoro, siirrettävät pelinappulat...*/}
+          <PelaajanTiedot
+            nimi={this.props.nimi1}
+            pelaaja="1"
+            vuoro={this.state.vuoro}
+            voittaja={this.state.voittaja}
+            laudalla={this.state.laudalla1}
+            ruudunKoko={this.props.ruudunKoko}
+            onDragStart={this.kasitteleDragStart}
+          />
+          <Lauta
+            laudanKoko={this.props.laudanKoko}
+            ruudunKoko={this.props.ruudunKoko}
+            ruudut={this.state.ruudut}
+            onDrop={this.kasitteleDrop}
+          />
+          <PelaajanTiedot
+            nimi={this.props.nimi2}
+            pelaaja="2"
+            vuoro={this.state.vuoro}
+            laudalla={this.state.laudalla2}
+            ruudunKoko={this.props.ruudunKoko}
+            onDragStart={this.kasitteleDragStart}
+          />
+        </div>
       </div>
     );
     /* jshint ignore:end */
@@ -229,22 +298,36 @@ class Peli extends React.Component {
 }
 
 function PelaajanTiedot(props) {
+  /* jshint ignore:start */
+  let tamanPelaajanVuoro = props.pelaaja == props.vuoro;
+  let raahausNappula = tamanPelaajanVuoro ? (
+    <NappulaDrag
+      pelaaja={props.pelaaja}
+      ruudunKoko={props.ruudunKoko}
+      onDragStart={props.onDragStart}
+    />
+  ) : null;
+  let peliPaattyi = props.voittaja != null;
+  let korostus = '';
+  if (peliPaattyi) {
+    raahausNappula = null;
+    let tamaPelaajaVoitti = props.pelaaja == props.voittaja;
+    if (tamaPelaajaVoitti) {
+      korostus = 'korostus';
+    }
+  }
   let varitTeksti = props.pelaaja == '1' ? 'mustat' : 'valkoiset';
+
   return (
-    /* jshint ignore:start */
     <div className="div-pelaajan-tiedot">
-      <h2>
+      <p className={korostus}>
         {props.nimi} - {varitTeksti}
-      </h2>
-      <p>Nappuloita laudalla: {props.laudalla}</p>
-      <NappulaDrag
-        pelaaja={props.pelaaja}
-        ruudunKoko={props.ruudunKoko}
-        onDragStart={props.onDragStart}
-      />
+      </p>
+      <p className={korostus}>Nappuloita laudalla: {props.laudalla}</p>
+      {raahausNappula}
     </div>
-    /* jshint ignore:end */
   );
+  /* jshint ignore:end */
 }
 
 class NappulaDrag extends React.Component {
