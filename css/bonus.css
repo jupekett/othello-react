@@ -3,6 +3,8 @@
 /* TODO
     - Pelilaudan on hyödynnettävä koko selainikkunan vapaa tila!
       -  Harkitse vaikka CSS-muuttujan käyttöä skaalaamiseen?
+    - mediakyselyt
+      - puhelimella pelialueen flex-direction columniksi
 */
 
 p {
@@ -54,7 +56,12 @@ p {
 }
 
 .ruutu {
-  border: 1px solid grey;
+  border: 1px solid rgb(173, 255, 126);
+  background-color: #43c043;
+}
+
+.sallittu {
+  background-color: rgb(204, 243, 112);
 }
 
 circle {

@@ -38,8 +38,8 @@ class App extends React.Component {
       nakyma: 'peli',
       nimi1: 'Pinja',
       nimi2: 'Pekka',
-      laudanKoko: 2, // ruutua per laudan sivu
-      ruudunKoko: '120', //pikseliä
+      laudanKoko: 4, // ruutua per laudan sivu
+      ruudunKoko: '80', //pikseliä
       // TODO ruudun koon asettaminen suhteessa ikkunan ja laudan dimensioihin!
     };
 
@@ -54,7 +54,7 @@ class App extends React.Component {
 
     switch (kohdeInput.type) {
       case 'range': {
-        this.setState({ laudanKoko: kohdeInput.value });
+        this.setState({ laudanKoko: +kohdeInput.value });
         break;
       }
       case 'text': {
@@ -156,41 +156,174 @@ class Peli extends React.Component {
     super(props);
 
     let ruudutAlku = this.annaAloitusAsetelma(props.laudanKoko);
+    let vuorossaAlku = 1;
+    let merkitytRuudutAlku = this.merkitseSallitutRuudut(
+      vuorossaAlku,
+      ruudutAlku
+    );
 
     this.state = {
-      laudalla1: 0,
-      laudalla2: 0,
-      vapaitaRuutuja: props.laudanKoko * props.laudanKoko,
-      vuoro: 1,
-      ruudut: ruudutAlku,
+      lkm1: 0,
+      lkm2: 0,
+      vapaitaRuutuja: props.laudanKoko * props.laudanKoko - 4,
+      vuorossa: vuorossaAlku,
+      ruudut: merkitytRuudutAlku,
       voittaja: null,
+      // TODO sallitut siirrot, taas matriisina?
     };
 
     this.kopioiRuudut = this.kopioiRuudut.bind(this);
+    this.annaAloitusAsetelma = this.annaAloitusAsetelma.bind(this);
+    this.laskeVapaatRuudut = this.laskeVapaatRuudut.bind(this);
+
     this.kasitteleDragStart = this.kasitteleDragStart.bind(this);
     this.kasitteleDrop = this.kasitteleDrop.bind(this);
-    this.laskeVoittaja = this.laskeVoittaja.bind(this);
-    this.annaAloitusAsetelma = this.annaAloitusAsetelma.bind(this);
+
+    this.merkitseSallitutRuudut = this.merkitseSallitutRuudut.bind(this);
+    this.nollaaSallitutRuudut = this.nollaaSallitutRuudut.bind(this);
+    this.merkitseRivit = this.merkitseRivit.bind(this);
+    this.merkitseSarakkeet = this.merkitseSarakkeet.bind(this);
+
     this.annaIlmoitus = this.annaIlmoitus.bind(this);
+    this.laskeVoittaja = this.laskeVoittaja.bind(this);
     this.annaVoittajaTeksti = this.annaVoittajaTeksti.bind(this);
   }
 
   annaAloitusAsetelma(laudanKoko) {
-    let ruudutAlku = [];
+    let ruudut = [];
     for (let i = 0; i < laudanKoko; i++) {
-      ruudutAlku.push(Array(laudanKoko).fill(0));
+      ruudut.push(Array(laudanKoko).fill(0));
     }
-    // TODO aloitusasetelma: https://www.wikihow.com/Play-Othello
+    let puolivali = laudanKoko / 2;
+    let indeksit = [puolivali - 1, puolivali];
+    for (let i1 of indeksit) {
+      for (let i2 of indeksit) {
+        ruudut[i1][i2] = 1 + Math.abs(i1 - i2); // 1 ja 2 vuorotellen
+      }
+    }
+    return ruudut;
+  }
 
-    return ruudutAlku;
+  merkitseSallitutRuudut(pelaaja, ruudut) {
+    let uudetRuudut = this.kopioiRuudut(ruudut);
+    uudetRuudut = this.nollaaSallitutRuudut(uudetRuudut);
+    uudetRuudut = this.merkitseRivit(pelaaja, uudetRuudut);
+    uudetRuudut = this.merkitseSarakkeet(pelaaja, uudetRuudut);
+    // uudetRuudut = this.merkitseDiagonaalit(pelaaja, uudetRuudut);
+
+    return uudetRuudut;
+  }
+
+  nollaaSallitutRuudut(ruudut) {
+    let uudetRuudut = this.kopioiRuudut(ruudut);
+    let sallittu = 3;
+    for (let rivi of uudetRuudut) {
+      for (let ruutu of rivi) {
+        if (ruutu === sallittu) {
+          ruutu = 0;
+        }
+      }
+    }
+    return uudetRuudut;
+  }
+
+  merkitseRivit(pelaaja, ruudut) {
+    let uudetRuudut = this.kopioiRuudut(ruudut);
+
+    let tyhja = 0;
+    let vastus = pelaaja === 1 ? 2 : 1;
+
+    for (let i = 0; i < ruudut.length; i++) {
+      let jEdTyhja;
+      let jEdPelaaja;
+      let jEdVastus;
+      for (let j = 0; j < ruudut.length; j++) {
+        let ruutu = ruudut[i][j];
+        // Jos saavutaan tyhjään, johon voidaan tehdä valtaava siirto.
+        if (
+          jEdPelaaja !== undefined &&
+          jEdVastus !== undefined &&
+          ruutu === tyhja
+        ) {
+          if (jEdPelaaja < jEdVastus && jEdVastus < j) {
+            uudetRuudut[i][j] = 3;
+          }
+        }
+        // Jos aiemmin löydettiin tyhjä, johon olisi voitu tehdä valtaava siirto.
+        else if (
+          jEdTyhja !== undefined &&
+          jEdVastus !== undefined &&
+          ruutu === pelaaja
+        ) {
+          if (jEdTyhja < jEdVastus && jEdVastus < j) {
+            uudetRuudut[i][jEdTyhja] = 3;
+          }
+        }
+        // Päivitetään kohdatun ruudun sarakeindeksi sopivaan muuttujaan.
+        if (ruutu === pelaaja) {
+          jEdPelaaja = j;
+        } else if (ruutu === vastus) {
+          jEdVastus = j;
+        } else {
+          jEdTyhja = j;
+        }
+      }
+    }
+    return uudetRuudut;
+  }
+
+  merkitseSarakkeet(pelaaja, ruudut) {
+    let uudetRuudut = this.kopioiRuudut(ruudut);
+    let tyhja = 0;
+    let vastus = pelaaja === 1 ? 2 : 1;
+
+    for (let j = 0; j < ruudut.length; j++) {
+      let iEdTyhja;
+      let iEdPelaaja;
+      let iEdVastus;
+
+      for (let i = 0; i < ruudut.length; i++) {
+        let ruutu = ruudut[i][j];
+        // Jos saavutaan tyhjään, johon voidaan tehdä valtaava siirto.
+        if (
+          iEdPelaaja !== undefined &&
+          iEdVastus !== undefined &&
+          ruutu === tyhja
+        ) {
+          if (iEdPelaaja < iEdVastus && iEdVastus < i) {
+            uudetRuudut[i][j] = 3;
+          }
+        }
+        // Jos aiemmin löydettiin tyhjä, johon olisi voitu tehdä valtaava siirto.
+        else if (
+          iEdTyhja !== undefined &&
+          iEdVastus !== undefined &&
+          ruutu === pelaaja
+        ) {
+          if (iEdTyhja < iEdVastus && iEdVastus < i) {
+            uudetRuudut[iEdTyhja][j] = 3;
+          }
+        }
+
+        // Päivitetään kohdatun ruudun rivi-indeksi sopivaan muuttujaan.
+        if (ruutu === pelaaja) {
+          iEdPelaaja = i;
+        } else if (ruutu === vastus) {
+          iEdVastus = i;
+        } else {
+          iEdTyhja = i;
+        }
+      }
+    }
+    return uudetRuudut;
   }
 
   kopioiRuudut(ruudut) {
-    let uudetRuudut = [];
+    let ruudutUusi = [];
     for (let rivi of ruudut) {
-      uudetRuudut.push(Array.from(rivi));
+      ruudutUusi.push(Array.from(rivi));
     }
-    return uudetRuudut;
+    return ruudutUusi;
   }
 
   kasitteleDragStart(event) {
@@ -199,36 +332,54 @@ class Peli extends React.Component {
 
   kasitteleDrop(event, rivi, sarake) {
     let ruudut = this.state.ruudut;
-    if (ruudut[rivi][sarake] !== 0) {
-      // ruudussa on jo nappula, poistutaan
+    let merkinta = ruudut[rivi][sarake];
+    let sallittu = 3;
+    if (merkinta !== sallittu) {
       return;
     }
-    let pelaaja = event.dataTransfer.getData('pelaaja');
-    let uudetRuudut = this.kopioiRuudut(ruudut);
-    uudetRuudut[rivi][sarake] = +pelaaja;
+    let pelaaja = +event.dataTransfer.getData('pelaaja');
+    let ruudutUusi = this.kopioiRuudut(ruudut);
+    ruudutUusi[rivi][sarake] = +pelaaja;
 
-    let pelaajaVuorossa = pelaaja == '1' ? 2 : 1;
-    let laudallaKuka = 'laudalla' + pelaaja;
-    let laudallaPaivitetty = ++this.state[laudallaKuka];
+    let seuraavaPelaaja = pelaaja === 1 ? 2 : 1;
+    ruudutUusi = this.merkitseSallitutRuudut(seuraavaPelaaja, ruudutUusi);
+
+    let lkmKuka = 'lkm' + pelaaja;
+    let lkmUusi = ++this.state[lkmKuka];
+    let vapaitaRuutujaUusi = --this.state.vapaitaRuutuja;
 
     this.setState({
-      ruudut: uudetRuudut,
-      vuoro: pelaajaVuorossa,
-      [laudallaKuka]: laudallaPaivitetty,
-      vapaitaRuutuja: --this.state.vapaitaRuutuja,
+      ruudut: ruudutUusi,
+      vuorossa: seuraavaPelaaja,
+      [lkmKuka]: lkmUusi,
+      vapaitaRuutuja: vapaitaRuutujaUusi,
     });
     if (this.state.vapaitaRuutuja === 0) {
+      // TODO tai sallittuja siirtoja ei ole
       let voittaja = this.laskeVoittaja();
       this.setState({ voittaja: voittaja });
     }
   }
 
+  // TODO Saattaa olla turha funktio
+  laskeVapaatRuudut(ruudut) {
+    let lkm = 0;
+    for (let rivi of ruudut) {
+      for (let ruutu of rivi) {
+        if (ruutu === 0) {
+          lkm++;
+        }
+      }
+    }
+    return lkm;
+  }
+
   laskeVoittaja() {
-    let laudalla1 = this.state.laudalla1;
-    let laudalla2 = this.state.laudalla2;
-    if (laudalla1 < laudalla2) {
+    let lkm1 = this.state.lkm1;
+    let lkm2 = this.state.lkm2;
+    if (lkm1 < lkm2) {
       return 2;
-    } else if (laudalla2 < laudalla1) {
+    } else if (lkm2 < lkm1) {
       return 1;
     } else {
       return 0;
@@ -238,7 +389,7 @@ class Peli extends React.Component {
   annaIlmoitus(voittaja) {
     let ilmoitus;
     if (voittaja === null) {
-      let vuorossaOlevanNimi = this.props['nimi' + this.state.vuoro];
+      let vuorossaOlevanNimi = this.props['nimi' + this.state.vuorossa];
       ilmoitus = 'Vuorossa: ' + vuorossaOlevanNimi;
     } else {
       ilmoitus = this.annaVoittajaTeksti(voittaja);
@@ -251,7 +402,7 @@ class Peli extends React.Component {
       let voittajanNimi = this.props['nimi' + voittaja];
       return voittajanNimi + ' voitti pelin!';
     } else if (voittaja === 0) {
-      return 'Tuli tasapeli!';
+      return 'Tasapeli!';
     } else {
       return null;
     }
@@ -266,13 +417,12 @@ class Peli extends React.Component {
       <div id="div-pelialue">
         <h3 id="ilmoitus">{ilmoitus}</h3>
         <div id="div-tiedot-ja-lauta">
-          {/* TODO kenen vuoro, siirrettävät pelinappulat...*/}
           <PelaajanTiedot
             nimi={this.props.nimi1}
             pelaaja="1"
-            vuoro={this.state.vuoro}
+            vuorossa={this.state.vuorossa}
             voittaja={this.state.voittaja}
-            laudalla={this.state.laudalla1}
+            lkm={this.state.lkm1}
             ruudunKoko={this.props.ruudunKoko}
             onDragStart={this.kasitteleDragStart}
           />
@@ -285,8 +435,8 @@ class Peli extends React.Component {
           <PelaajanTiedot
             nimi={this.props.nimi2}
             pelaaja="2"
-            vuoro={this.state.vuoro}
-            laudalla={this.state.laudalla2}
+            vuorossa={this.state.vuorossa}
+            lkm={this.state.lkm2}
             ruudunKoko={this.props.ruudunKoko}
             onDragStart={this.kasitteleDragStart}
           />
@@ -299,7 +449,7 @@ class Peli extends React.Component {
 
 function PelaajanTiedot(props) {
   /* jshint ignore:start */
-  let tamanPelaajanVuoro = props.pelaaja == props.vuoro;
+  let tamanPelaajanVuoro = props.pelaaja == props.vuorossa;
   let raahausNappula = tamanPelaajanVuoro ? (
     <NappulaDrag
       pelaaja={props.pelaaja}
@@ -323,7 +473,7 @@ function PelaajanTiedot(props) {
       <p className={korostus}>
         {props.nimi} - {varitTeksti}
       </p>
-      <p className={korostus}>Nappuloita laudalla: {props.laudalla}</p>
+      <p className={korostus}>Nappuloita laudalla: {props.lkm}</p>
       {raahausNappula}
     </div>
   );
@@ -386,7 +536,7 @@ function Lauta(props) {
           rivi={i}
           sarake={j}
           koko={ruudunKoko}
-          pelaaja={props.ruudut[i][j]}
+          merkinta={props.ruudut[i][j]}
           onDrop={props.onDrop}
         />
       );
@@ -431,11 +581,23 @@ class Ruutu extends React.Component {
   render() {
     /* jshint ignore:start */
     let ruudunKoko = this.props.koko;
+    let merkinta = this.props.merkinta;
+    let tyhja = 0;
+    let pelaaja1 = 1;
+    let pelaaja2 = 2;
+    let sallittu = 3;
 
-    let nappula =
-      this.props.pelaaja == '0' ? null : (
-        <Nappula pelaaja={this.props.pelaaja} ruudunKoko={ruudunKoko} />
+    let nappula;
+    let luokkaSallittu = '';
+    if (merkinta === tyhja) {
+      nappula = null;
+    } else if (merkinta === pelaaja1 || merkinta === pelaaja2) {
+      nappula = (
+        <Nappula pelaaja={this.props.merkinta} ruudunKoko={ruudunKoko} />
       );
+    } else if (merkinta === sallittu) {
+      luokkaSallittu = ' sallittu';
+    }
 
     let dimensiot = {
       width: ruudunKoko + 'px',
@@ -449,7 +611,7 @@ class Ruutu extends React.Component {
       <div
         id={'r' + this.props.rivi + 's' + this.props.sarake}
         style={dimensiot}
-        className="ruutu"
+        className={'ruutu' + luokkaSallittu}
         onDragOver={this.kasitteleDragOver}
         onDrop={(e) => this.kasitteleDrop(e, rivi, sarake)}
       >
