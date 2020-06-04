@@ -38,7 +38,7 @@ class App extends React.Component {
       nakyma: 'peli',
       nimi1: 'Pinja',
       nimi2: 'Pekka',
-      laudanKoko: 4, // ruutua per laudan sivu
+      laudanKoko: 8, // ruutua per laudan sivu
       ruudunKoko: '80', //pikseliä
       // TODO ruudun koon asettaminen suhteessa ikkunan ja laudan dimensioihin!
     };
@@ -161,20 +161,20 @@ class Peli extends React.Component {
       vuorossaAlku,
       ruudutAlku
     );
+    let sallittujaLkmAlku = this.laskeSallitutLkm(merkitytRuudutAlku);
 
     this.state = {
       lkm1: 0,
       lkm2: 0,
       vapaitaRuutuja: props.laudanKoko * props.laudanKoko - 4,
+      sallittujaLkm: sallittujaLkmAlku,
       vuorossa: vuorossaAlku,
       ruudut: merkitytRuudutAlku,
       voittaja: null,
-      // TODO sallitut siirrot, taas matriisina?
     };
 
     this.kopioiRuudut = this.kopioiRuudut.bind(this);
     this.annaAloitusAsetelma = this.annaAloitusAsetelma.bind(this);
-    this.laskeVapaatRuudut = this.laskeVapaatRuudut.bind(this);
 
     this.kasitteleDragStart = this.kasitteleDragStart.bind(this);
     this.kasitteleDrop = this.kasitteleDrop.bind(this);
@@ -183,6 +183,7 @@ class Peli extends React.Component {
     this.nollaaSallitutRuudut = this.nollaaSallitutRuudut.bind(this);
     this.merkitseRivit = this.merkitseRivit.bind(this);
     this.merkitseSarakkeet = this.merkitseSarakkeet.bind(this);
+    this.laskeSallitutLkm = this.laskeSallitutLkm.bind(this);
 
     this.annaIlmoitus = this.annaIlmoitus.bind(this);
     this.laskeVoittaja = this.laskeVoittaja.bind(this);
@@ -217,10 +218,10 @@ class Peli extends React.Component {
   nollaaSallitutRuudut(ruudut) {
     let uudetRuudut = this.kopioiRuudut(ruudut);
     let sallittu = 3;
-    for (let rivi of uudetRuudut) {
-      for (let ruutu of rivi) {
-        if (ruutu === sallittu) {
-          ruutu = 0;
+    for (let i = 0; i < uudetRuudut.length; i++) {
+      for (let j = 0; j < uudetRuudut.length; j++) {
+        if (uudetRuudut[i][j] === sallittu) {
+          uudetRuudut[i][j] = 0;
         }
       }
     }
@@ -232,40 +233,55 @@ class Peli extends React.Component {
 
     let tyhja = 0;
     let vastus = pelaaja === 1 ? 2 : 1;
+    let sallittu = 3;
 
-    for (let i = 0; i < ruudut.length; i++) {
-      let jEdTyhja;
-      let jEdPelaaja;
-      let jEdVastus;
-      for (let j = 0; j < ruudut.length; j++) {
-        let ruutu = ruudut[i][j];
-        // Jos saavutaan tyhjään, johon voidaan tehdä valtaava siirto.
-        if (
-          jEdPelaaja !== undefined &&
-          jEdVastus !== undefined &&
-          ruutu === tyhja
-        ) {
-          if (jEdPelaaja < jEdVastus && jEdVastus < j) {
-            uudetRuudut[i][j] = 3;
-          }
-        }
-        // Jos aiemmin löydettiin tyhjä, johon olisi voitu tehdä valtaava siirto.
-        else if (
-          jEdTyhja !== undefined &&
-          jEdVastus !== undefined &&
-          ruutu === pelaaja
-        ) {
-          if (jEdTyhja < jEdVastus && jEdVastus < j) {
-            uudetRuudut[i][jEdTyhja] = 3;
-          }
-        }
-        // Päivitetään kohdatun ruudun sarakeindeksi sopivaan muuttujaan.
-        if (ruutu === pelaaja) {
-          jEdPelaaja = j;
-        } else if (ruutu === vastus) {
-          jEdVastus = j;
-        } else {
-          jEdTyhja = j;
+    for (let i = 0; i < uudetRuudut.length; i++) {
+      let jEdTyhja = -1;
+      let jEdPelaaja = -1;
+      let jEdVastus = -1;
+
+      for (let j = 0; j < uudetRuudut.length; j++) {
+        let ruutu = uudetRuudut[i][j];
+
+        switch (ruutu) {
+          case tyhja:
+            // Jos saavutaan tyhjään, johon voidaan tehdä siirto.
+            if (
+              0 <= jEdPelaaja && // vasemmalle on jäänyt oma nappula, jonka
+              0 <= jEdVastus && // jälkeen on tullut vastustajan nappula.
+              jEdPelaaja < jEdVastus &&
+              jEdVastus < j &&
+              1 < j - jEdTyhja // ei kahta peräkkäistä tyhjää
+            ) {
+              uudetRuudut[i][j] = sallittu;
+            }
+            jEdTyhja = j;
+            break;
+
+          case pelaaja:
+            // Jos aiemmin löydettiin tyhjä, johon olisi voitu tehdä siirto.
+            if (
+              0 <= jEdTyhja && // Vasemmalle puolelle jäi tyhjä, jonka
+              0 <= jEdVastus && // jälkeen tuli vastustajan nappula.
+              jEdTyhja < jEdVastus &&
+              jEdVastus < j &&
+              jEdPelaaja < 0 // Omien yli ei saa hypätä.
+            ) {
+              uudetRuudut[i][jEdTyhja] = sallittu;
+            }
+            jEdPelaaja = j;
+            break;
+
+          case vastus:
+            jEdVastus = j;
+            break;
+
+          case sallittu:
+            jEdTyhja = j; // TODO tarvitseeko huomioida sallittuja ruutuja?
+            break;
+
+          default:
+            break;
         }
       }
     }
@@ -276,46 +292,72 @@ class Peli extends React.Component {
     let uudetRuudut = this.kopioiRuudut(ruudut);
     let tyhja = 0;
     let vastus = pelaaja === 1 ? 2 : 1;
+    let sallittu = 3;
 
-    for (let j = 0; j < ruudut.length; j++) {
-      let iEdTyhja;
-      let iEdPelaaja;
-      let iEdVastus;
+    for (let j = 0; j < uudetRuudut.length; j++) {
+      let iEdTyhja = -1;
+      let iEdPelaaja = -1;
+      let iEdVastus = -1;
 
-      for (let i = 0; i < ruudut.length; i++) {
-        let ruutu = ruudut[i][j];
-        // Jos saavutaan tyhjään, johon voidaan tehdä valtaava siirto.
-        if (
-          iEdPelaaja !== undefined &&
-          iEdVastus !== undefined &&
-          ruutu === tyhja
-        ) {
-          if (iEdPelaaja < iEdVastus && iEdVastus < i) {
-            uudetRuudut[i][j] = 3;
-          }
-        }
-        // Jos aiemmin löydettiin tyhjä, johon olisi voitu tehdä valtaava siirto.
-        else if (
-          iEdTyhja !== undefined &&
-          iEdVastus !== undefined &&
-          ruutu === pelaaja
-        ) {
-          if (iEdTyhja < iEdVastus && iEdVastus < i) {
-            uudetRuudut[iEdTyhja][j] = 3;
-          }
-        }
+      for (let i = 0; i < uudetRuudut.length; i++) {
+        let ruutu = uudetRuudut[i][j];
 
-        // Päivitetään kohdatun ruudun rivi-indeksi sopivaan muuttujaan.
-        if (ruutu === pelaaja) {
-          iEdPelaaja = i;
-        } else if (ruutu === vastus) {
-          iEdVastus = i;
-        } else {
-          iEdTyhja = i;
+        switch (ruutu) {
+          case tyhja:
+            // Jos saavutaan tyhjään, johon voidaan tehdä siirto.
+            if (
+              0 <= iEdPelaaja && // Yläpuolelle on jäänyt oma nappula, jonka
+              0 <= iEdVastus && // alapuolella on vastustajan nappula.
+              iEdPelaaja < iEdVastus &&
+              iEdVastus < i &&
+              1 < i - iEdTyhja // ei kahta peräkkäistä tyhjää
+            ) {
+              uudetRuudut[i][j] = sallittu;
+            }
+            iEdTyhja = i;
+            break;
+
+          case pelaaja:
+            // Jos aiemmin löydettiin tyhjä, johon olisi voitu tehdä valtaava siirto.
+            if (
+              0 <= iEdTyhja && // Yläpuolelle jäi tyhjä, jonka jälkeen
+              0 <= iEdVastus && // tuli vastustajan nappula.
+              iEdTyhja < iEdVastus &&
+              iEdVastus < i &&
+              iEdPelaaja < 0 // Omien yli ei saa hypätä
+            ) {
+              uudetRuudut[iEdTyhja][j] = sallittu;
+            }
+            iEdPelaaja = i;
+            break;
+
+          case vastus:
+            iEdVastus = i;
+            break;
+
+          case sallittu:
+            iEdTyhja = i; // TODO tarvitseeko huomioida sallittuja ruutuja?
+            break;
+
+          default:
+            break;
         }
       }
     }
     return uudetRuudut;
+  }
+
+  laskeSallitutLkm(ruudut) {
+    let lkm = 0;
+    let sallittu = 3;
+    for (let rivi of ruudut) {
+      for (let ruutu of rivi) {
+        if (ruutu === sallittu) {
+          lkm++;
+        }
+      }
+    }
+    return lkm;
   }
 
   kopioiRuudut(ruudut) {
@@ -343,6 +385,7 @@ class Peli extends React.Component {
 
     let seuraavaPelaaja = pelaaja === 1 ? 2 : 1;
     ruudutUusi = this.merkitseSallitutRuudut(seuraavaPelaaja, ruudutUusi);
+    let sallitutLkmUusi = this.laskeSallitutLkm(ruudutUusi);
 
     let lkmKuka = 'lkm' + pelaaja;
     let lkmUusi = ++this.state[lkmKuka];
@@ -353,25 +396,12 @@ class Peli extends React.Component {
       vuorossa: seuraavaPelaaja,
       [lkmKuka]: lkmUusi,
       vapaitaRuutuja: vapaitaRuutujaUusi,
+      sallitutLkm: sallitutLkmUusi,
     });
-    if (this.state.vapaitaRuutuja === 0) {
-      // TODO tai sallittuja siirtoja ei ole
+    if (this.state.vapaitaRuutuja === 0 || this.state.sallittujaLkm === 0) {
       let voittaja = this.laskeVoittaja();
       this.setState({ voittaja: voittaja });
     }
-  }
-
-  // TODO Saattaa olla turha funktio
-  laskeVapaatRuudut(ruudut) {
-    let lkm = 0;
-    for (let rivi of ruudut) {
-      for (let ruutu of rivi) {
-        if (ruutu === 0) {
-          lkm++;
-        }
-      }
-    }
-    return lkm;
   }
 
   laskeVoittaja() {
