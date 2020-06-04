@@ -71,7 +71,7 @@ class App extends React.Component {
   render() {
     /* jshint ignore:start */
 
-    let nakyma = // TODO muuta IF-ELSEksi jos tarvitset 3 näkymää.
+    let nakyma =
       this.state.nakyma === 'asetukset' ? (
         <Asetukset
           nimi1={this.state.nimi1}
@@ -175,6 +175,7 @@ class Peli extends React.Component {
 
     this.kopioiRuudut = this.kopioiRuudut.bind(this);
     this.annaAloitusAsetelma = this.annaAloitusAsetelma.bind(this);
+    this.annaSarakeMatriisista = this.annaSarakeMatriisista.bind(this);
 
     this.kasitteleDragStart = this.kasitteleDragStart.bind(this);
     this.kasitteleDrop = this.kasitteleDrop.bind(this);
@@ -229,122 +230,82 @@ class Peli extends React.Component {
   }
 
   merkitseRivit(pelaaja, ruudut) {
-    let uudetRuudut = this.kopioiRuudut(ruudut);
-
     let tyhja = 0;
     let vastus = pelaaja === 1 ? 2 : 1;
     let sallittu = 3;
 
+    // Tapaus 1: Jos saavutaan oman ja vihollisten nappien jälkeen tyhjään.
+    let regexStr1 = '' + pelaaja + ',[' + vastus + ',]+' + tyhja; // '1,[2,]+0'
+    let re1 = new RegExp(regexStr1, 'g');
+
+    // Tapaus 2: Jos aiemmin oli tyhjä, johon olisi voitu tehdä siirto.
+    let regexStr2 = '' + tyhja + ',[' + vastus + ',]+' + pelaaja; // '0,[2,]+1'
+    let re2 = new RegExp(regexStr2, 'g');
+
+    let uudetRuudut = this.kopioiRuudut(ruudut);
+
     for (let i = 0; i < uudetRuudut.length; i++) {
-      let jEdTyhja = -1;
-      let jEdPelaaja = -1;
-      let jEdVastus = -1;
-
-      for (let j = 0; j < uudetRuudut.length; j++) {
-        let ruutu = uudetRuudut[i][j];
-
-        switch (ruutu) {
-          case tyhja:
-            // Jos saavutaan tyhjään, johon voidaan tehdä siirto.
-            if (
-              0 <= jEdPelaaja && // vasemmalle on jäänyt oma nappula, jonka
-              0 <= jEdVastus && // jälkeen on tullut vastustajan nappula.
-              jEdPelaaja < jEdVastus &&
-              jEdVastus < j &&
-              1 < j - jEdTyhja // ei kahta peräkkäistä tyhjää
-            ) {
-              uudetRuudut[i][j] = sallittu;
-            }
-            jEdTyhja = j;
-            break;
-
-          case pelaaja:
-            // Jos aiemmin löydettiin tyhjä, johon olisi voitu tehdä siirto.
-            if (
-              0 <= jEdTyhja && // Vasemmalle puolelle jäi tyhjä, jonka
-              0 <= jEdVastus && // jälkeen tuli vastustajan nappula.
-              jEdTyhja < jEdVastus &&
-              jEdVastus < j &&
-              jEdPelaaja < 0 // Omien yli ei saa hypätä.
-            ) {
-              uudetRuudut[i][jEdTyhja] = sallittu;
-            }
-            jEdPelaaja = j;
-            break;
-
-          case vastus:
-            jEdVastus = j;
-            break;
-
-          case sallittu:
-            jEdTyhja = j; // TODO tarvitseeko huomioida sallittuja ruutuja?
-            break;
-
-          default:
-            break;
-        }
+      let riviStr = uudetRuudut[i].toString();
+      // Tapauksen 1 käsittely
+      let tulokset1;
+      while ((tulokset1 = re1.exec(riviStr)) !== null) {
+        let jAlku = parseInt(tulokset1.index / 2); // joka toinen merkki on pilkku
+        let pituus = Math.floor(tulokset1[0].length / 2);
+        let j = jAlku + pituus;
+        uudetRuudut[i][j] = sallittu;
+      }
+      // Tapauksen 2 käsittely
+      let tulokset2;
+      while ((tulokset2 = re2.exec(riviStr)) !== null) {
+        let j = parseInt(tulokset2.index / 2); // joka toinen merkki on pilkku
+        uudetRuudut[i][j] = sallittu;
       }
     }
     return uudetRuudut;
   }
 
   merkitseSarakkeet(pelaaja, ruudut) {
-    let uudetRuudut = this.kopioiRuudut(ruudut);
     let tyhja = 0;
     let vastus = pelaaja === 1 ? 2 : 1;
     let sallittu = 3;
 
+    // Tapaus 1: Jos saavutaan oman ja vihollisten nappien jälkeen tyhjään.
+    let regexStr1 = '' + pelaaja + ',[' + vastus + ',]+' + tyhja; // '1,[2,]+0'
+    let re1 = new RegExp(regexStr1, 'g');
+
+    // Tapaus 2: Jos aiemmin oli tyhjä, johon olisi voitu tehdä siirto.
+    let regexStr2 = '' + tyhja + ',[' + vastus + ',]+' + pelaaja; // '0,[2,]+1'
+    let re2 = new RegExp(regexStr2, 'g');
+
+    let uudetRuudut = this.kopioiRuudut(ruudut);
+
     for (let j = 0; j < uudetRuudut.length; j++) {
-      let iEdTyhja = -1;
-      let iEdPelaaja = -1;
-      let iEdVastus = -1;
-
-      for (let i = 0; i < uudetRuudut.length; i++) {
-        let ruutu = uudetRuudut[i][j];
-
-        switch (ruutu) {
-          case tyhja:
-            // Jos saavutaan tyhjään, johon voidaan tehdä siirto.
-            if (
-              0 <= iEdPelaaja && // Yläpuolelle on jäänyt oma nappula, jonka
-              0 <= iEdVastus && // alapuolella on vastustajan nappula.
-              iEdPelaaja < iEdVastus &&
-              iEdVastus < i &&
-              1 < i - iEdTyhja // ei kahta peräkkäistä tyhjää
-            ) {
-              uudetRuudut[i][j] = sallittu;
-            }
-            iEdTyhja = i;
-            break;
-
-          case pelaaja:
-            // Jos aiemmin löydettiin tyhjä, johon olisi voitu tehdä valtaava siirto.
-            if (
-              0 <= iEdTyhja && // Yläpuolelle jäi tyhjä, jonka jälkeen
-              0 <= iEdVastus && // tuli vastustajan nappula.
-              iEdTyhja < iEdVastus &&
-              iEdVastus < i &&
-              iEdPelaaja < 0 // Omien yli ei saa hypätä
-            ) {
-              uudetRuudut[iEdTyhja][j] = sallittu;
-            }
-            iEdPelaaja = i;
-            break;
-
-          case vastus:
-            iEdVastus = i;
-            break;
-
-          case sallittu:
-            iEdTyhja = i; // TODO tarvitseeko huomioida sallittuja ruutuja?
-            break;
-
-          default:
-            break;
-        }
+      let sarake = this.annaSarakeMatriisista(j, uudetRuudut);
+      let sarakeStr = sarake.toString();
+      // Tapauksen 1 käsittely
+      let tulokset1;
+      while ((tulokset1 = re1.exec(sarakeStr)) !== null) {
+        let iAlku = parseInt(tulokset1.index / 2); // string-rivillä joka toinen merkki on pilkku
+        let pituus = Math.floor(tulokset1[0].length / 2);
+        let i = iAlku + pituus;
+        uudetRuudut[i][j] = sallittu;
+      }
+      // Tapauksen 2 käsittely
+      let tulokset2;
+      while ((tulokset2 = re2.exec(sarakeStr)) !== null) {
+        let i = parseInt(tulokset2.index / 2); // string-rivillä joka toinen merkki on pilkku
+        uudetRuudut[i][j] = sallittu;
       }
     }
     return uudetRuudut;
+  }
+
+  annaSarakeMatriisista(j, matriisi) {
+    let sarake = [];
+    for (let i = 0; i < matriisi.length; i++) {
+      sarake.push(matriisi[i][j]);
+    }
+    return sarake;
   }
 
   laskeSallitutLkm(ruudut) {
@@ -382,6 +343,10 @@ class Peli extends React.Component {
     let pelaaja = +event.dataTransfer.getData('pelaaja');
     let ruudutUusi = this.kopioiRuudut(ruudut);
     ruudutUusi[rivi][sarake] = +pelaaja;
+    // TODO käännä väliin jääneet nappulat
+    // mahtavaa jos jossain olisi tallessa kuhunkin sallittuun ruutuun liittyvät
+    // käännettävät nappulat esim taulukossa pistepareina.
+    // Vai onko parempi laskea pudotushetkellä? Mistä sitten tietää?
 
     let seuraavaPelaaja = pelaaja === 1 ? 2 : 1;
     ruudutUusi = this.merkitseSallitutRuudut(seuraavaPelaaja, ruudutUusi);
