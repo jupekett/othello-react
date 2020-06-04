@@ -21,7 +21,7 @@
  *    % Pelaajien nimet laudan vieressä
  *    % Nimien yhteydessä pelaajan laudalla olevien nappuloiden lukumäärä.
  *    % Pelinappulat siirretään laudalle drag & dropilla
- *    - Sallitut siirtoruudut korostetaan laudalla
+ *    % Sallitut siirtoruudut korostetaan laudalla
  *    - Nappulan pudotus on sallittua vain sääntöjen mukaisiin ruutuihin.
  *    - Sääntöjen oltava wikipedian sivun mukaiset (https://fi.wikipedia.org/wiki/Othello_(lautapeli) )
  *    % Pelin päätyttyä voittajan nimi ja nappuloiden määrä korostetaan.
@@ -70,7 +70,6 @@ class App extends React.Component {
 
   render() {
     /* jshint ignore:start */
-
     let nakyma =
       this.state.nakyma === 'asetukset' ? (
         <Asetukset
@@ -157,7 +156,7 @@ class Peli extends React.Component {
 
     let ruudutAlku = this.annaAloitusAsetelma(props.laudanKoko);
     let vuorossaAlku = 1;
-    let sallitutSiirrotAlku = this.keraaSallitutSiirrot(
+    let sallitutSiirrotAlku = this.annaSallitutSiirrot(
       vuorossaAlku,
       ruudutAlku
     );
@@ -183,7 +182,7 @@ class Peli extends React.Component {
     this.merkitseSallitutRuudut = this.merkitseSallitutRuudut.bind(this);
     this.nollaaSallitutRuudut = this.nollaaSallitutRuudut.bind(this);
 
-    this.keraaSallitutSiirrot = this.keraaSallitutSiirrot.bind(this);
+    this.annaSallitutSiirrot = this.annaSallitutSiirrot.bind(this);
     this.annaKaikkienRivienSiirrot = this.annaKaikkienRivienSiirrot.bind(this);
     this.annaKaikkienSarakkeidenSiirrot = this.annaKaikkienSarakkeidenSiirrot.bind(
       this
@@ -209,7 +208,7 @@ class Peli extends React.Component {
     return ruudut;
   }
 
-  keraaSallitutSiirrot(pelaaja, ruudut) {
+  annaSallitutSiirrot(pelaaja, ruudut) {
     let tyhja = 0;
     let vastus = pelaaja === 1 ? 2 : 1;
 
@@ -222,34 +221,44 @@ class Peli extends React.Component {
     let regexStr2 = '' + tyhja + ',[' + vastus + ',]+' + pelaaja;
     regexpit.push(new RegExp(regexStr2, 'g'));
 
-    let ruudutUusi = this.kopioiMatriisi(ruudut);
     let sallitutSiirrot = [];
 
-    let sallitutRiviSiirrot = this.annaKaikkienRivienSiirrot(
-      ruudutUusi,
-      regexpit
-    );
+    let sallitutRiviSiirrot = this.annaKaikkienRivienSiirrot(ruudut, regexpit);
     for (let siirto of sallitutRiviSiirrot) {
       sallitutSiirrot.push(siirto);
     }
-    // TODO muuta myös keraaSarakeSiirrot -->
+
     let sallitutSarakeSiirrot = this.annaKaikkienSarakkeidenSiirrot(
-      pelaaja,
-      ruudutUusi
+      ruudut,
+      regexpit
     );
     for (let siirto of sallitutSarakeSiirrot) {
       sallitutSiirrot.push(siirto);
     }
+
+    let sallitutVasenDiagonaaliSiirrot = this.annaVasentenDiagonaalienSiirrot(
+      ruudut,
+      regexpit
+    );
+    // TODO toteuta diagonaalien indeksien muuntaminen
+
+    for (let siirto of sallitutVasenDiagonaaliSiirrot) {
+      sallitutSiirrot.push(siirto);
+    }
+    // let sallitutOikeaDiagonaaliSiirrot = this.annaOikeidenDiagonaalienSiirrot(ruudut, regexpit);
+    // for (let siirto of sallitutOikeaDiagonaaliSiirrot) {
+    //   sallitutSiirrot.push(siirto);
+    // }
+
     return sallitutSiirrot;
   }
 
   annaKaikkienRivienSiirrot(ruudut, regexpit) {
-    let ruudutUusi = this.kopioiMatriisi(ruudut);
     let siirrot = [];
-
-    for (let i = 0; i < ruudutUusi.length; i++) {
+    for (let i = 0; i < ruudut.length; i++) {
+      let rivi = ruudut[i];
       for (let re of regexpit) {
-        let rivinSiirrot = this.annaRivinSiirrot(ruudutUusi, i, re);
+        let rivinSiirrot = this.annaRivinSiirrot(rivi, i, re);
         for (let siirto of rivinSiirrot) {
           siirrot.push(siirto);
         }
@@ -258,13 +267,13 @@ class Peli extends React.Component {
     return siirrot;
   }
 
-  annaRivinSiirrot(ruudut, i, regex) {
-    let riviStr = ruudut[i].toString();
+  annaRivinSiirrot(rivi, i, regex) {
+    let riviStr = rivi.toString();
     let siirrot = [];
     let osumat;
     while ((osumat = regex.exec(riviStr)) !== null) {
       let hahmo = osumat[0];
-      let jHahmo = parseInt(osumat.index / 2); // joka toinen merkki on pilkku
+      let jHahmo = parseInt(osumat.index / 2); // Joka toinen merkki pilkku --> ei huomioida
       let kaannettavanEtaisyys = Math.floor(hahmo.length / 2);
       let kaannettavat = [];
       while (--kaannettavanEtaisyys) {
@@ -282,63 +291,19 @@ class Peli extends React.Component {
     return siirrot;
   }
 
-  annaKaikkienSarakkeidenSiirrot(pelaaja, ruudut) {
-    let tyhja = 0;
-    let vastus = pelaaja === 1 ? 2 : 1;
-
-    let sallitutSiirrot = [];
-
-    // Tapaus 1: Jos saavutaan oman ja vihollisten nappien jälkeen tyhjään.
-    let regexStr1 = '' + pelaaja + ',[' + vastus + ',]+' + tyhja; // '1,[2,]+0'
-    let re1 = new RegExp(regexStr1, 'g');
-
-    // Tapaus 2: Jos aiemmin oli tyhjä, johon olisi voitu tehdä siirto.
-    let regexStr2 = '' + tyhja + ',[' + vastus + ',]+' + pelaaja; // '0,[2,]+1'
-    let re2 = new RegExp(regexStr2, 'g');
-
-    let uudetRuudut = this.kopioiMatriisi(ruudut);
-
-    for (let j = 0; j < uudetRuudut.length; j++) {
-      let sarake = this.annaSarakeMatriisista(j, uudetRuudut);
-      let sarakeStr = sarake.toString();
-      // Tapauksen 1 käsittely
-      let tulokset1;
-      while ((tulokset1 = re1.exec(sarakeStr)) !== null) {
-        let iAlku = parseInt(tulokset1.index / 2); // string-rivillä joka toinen merkki on pilkku
-        let pituus = Math.floor(tulokset1[0].length / 2);
-        let i = iAlku + pituus;
-
-        let kaannettavat = [];
-        while (--pituus) {
-          let iKaannettava = i - pituus;
-          kaannettavat.push({ i: iKaannettava, j: j });
+  annaKaikkienSarakkeidenSiirrot(ruudut, regexpit) {
+    let siirrot = [];
+    for (let j = 0; j < ruudut.length; j++) {
+      let sarake = this.annaSarakeMatriisista(j, ruudut);
+      for (let re of regexpit) {
+        let sarakkeenSiirrot = this.annaRivinSiirrot(sarake, j, re);
+        for (let siirto of sarakkeenSiirrot) {
+          siirto = this.kaannaSiirronIndeksit(siirto);
+          siirrot.push(siirto);
         }
-
-        sallitutSiirrot.push({
-          rivi: i,
-          sarake: j,
-          kaannettavat: kaannettavat,
-        });
-      }
-      // Tapauksen 2 käsittely
-      let tulokset2;
-      while ((tulokset2 = re2.exec(sarakeStr)) !== null) {
-        let i = parseInt(tulokset2.index / 2); // string-rivillä joka toinen merkki on pilkku
-        let pituus = Math.floor(tulokset2[0].length / 2);
-
-        let kaannettavat = [];
-        while (--pituus) {
-          let iKaannettava = i + pituus;
-          kaannettavat.push({ i: iKaannettava, j: j });
-        }
-        sallitutSiirrot.push({
-          rivi: i,
-          sarake: j,
-          kaannettavat: kaannettavat,
-        });
       }
     }
-    return sallitutSiirrot;
+    return siirrot;
   }
 
   annaSarakeMatriisista(j, matriisi) {
@@ -347,6 +312,93 @@ class Peli extends React.Component {
       sarake.push(matriisi[i][j]);
     }
     return sarake;
+  }
+
+  kaannaSiirronIndeksit(siirto) {
+    let kaannettavatUusi = [];
+    for (let kaannettava of siirto.kaannettavat) {
+      let uusi = {
+        i: kaannettava.j,
+        j: kaannettava.i,
+      };
+      kaannettavatUusi.push(uusi);
+    }
+    let siirtoUusi = {
+      rivi: siirto.sarake,
+      sarake: siirto.rivi,
+      kaannettavat: kaannettavatUusi,
+    };
+    return siirtoUusi;
+  }
+
+  annaVasentenDiagonaalienSiirrot(ruudut, regexpit) {
+    let siirrot = [];
+    let diagonaalit = this.annaVasenDiagonaalit(ruudut);
+    let lkm = diagonaalit.length;
+    for (let k = 0; k < diagonaalit.length; k++) {
+      let diag = diagonaalit[k];
+      for (let re of regexpit) {
+        let diagSiirrot = this.annaRivinSiirrot(diag, k, re);
+        for (let siirto of diagSiirrot) {
+          siirto = this.muunnaVasenDiagonaalinIndeksit(siirto, k, lkm);
+          siirrot.push(siirto);
+        }
+      }
+    }
+    return siirrot;
+  }
+
+  annaVasenDiagonaalit(ruudut) {
+    let diagonaalit = [];
+    let pituus = ruudut.length;
+    // Nurkissa ei voi olla siirtoa --> sekä i että j käydään vain -2 asti.
+    // Ensin kerätään diagonaalit rivien mukaan.
+    for (let i = 0; i < pituus - 2; i++) {
+      let diag = [];
+      for (let k = 0; k < pituus - i; k++) {
+        diag.push(ruudut[i + k][k]);
+      }
+      diagonaalit.push(diag);
+    }
+    // Sitten kerätään diagonaalit sarakkeiden mukaan.
+    for (let j = 1; j < pituus - 2; j++) {
+      let diag = [];
+      for (let k = 0; k < pituus - j; k++) {
+        diag.push(ruudut[k][j + k]);
+      }
+      diagonaalit.push(diag);
+    }
+    return diagonaalit;
+  }
+
+  // Diagonaalin indeksistä voi päätellä sen sijainnin laudalla:
+  // ensin kerättiin diagonaalit keskiviivasta alaspäin (rivejä pitkin), sitten
+  // keskiviivasta oikealle (sarakkeita pitkin).
+  muunnaVasenDiagonaalinIndeksit(siirto, k, lkm) {
+    let iOffset;
+    let jOffset;
+    let kuljetaanRivejaPitkin = k < lkm / 2;
+    if (kuljetaanRivejaPitkin) {
+      iOffset = k;
+      jOffset = 0;
+    } else {
+      iOffset = 0;
+      jOffset = k;
+    }
+    let kaannettavatUusi = [];
+    for (let kaanto of siirto.kaannettavat) {
+      let uusi = {
+        i: kaanto.i + kaanto.j, // FIXME offset turha vai tarpeen? ONGELMIA
+        j: kaanto.j + jOffset,
+      };
+      kaannettavatUusi.push(uusi);
+    }
+    let siirtoUusi = {
+      rivi: siirto.rivi + siirto.sarake, // FIXME offset turha vai tarpeen? ONGELMIA
+      sarake: siirto.sarake + jOffset,
+      kaannettavat: kaannettavatUusi,
+    };
+    return siirtoUusi;
   }
 
   merkitseSallitutRuudut(sallitutSiirrot, ruudut) {
@@ -393,10 +445,6 @@ class Peli extends React.Component {
     return ruudutUusi;
   }
 
-  kasitteleDragStart(event) {
-    console.log('raahataan ' + event.target + ' nappula...');
-  }
-
   kasitteleDrop(event, rivi, sarake) {
     let ruudut = this.state.ruudut;
     let merkinta = ruudut[rivi][sarake];
@@ -417,7 +465,7 @@ class Peli extends React.Component {
     );
 
     let seuraavaPelaaja = pelaaja === 1 ? 2 : 1;
-    let sallitutSiirrotUusi = this.keraaSallitutSiirrot(
+    let sallitutSiirrotUusi = this.annaSallitutSiirrot(
       seuraavaPelaaja,
       ruudutUusi
     );
@@ -435,11 +483,8 @@ class Peli extends React.Component {
       vapaitaRuutuja: vapaitaRuutujaUusi,
       sallitutSiirrot: sallitutSiirrotUusi,
     });
-    if (
-      this.state.vapaitaRuutuja === 0 ||
-      this.state.sallitutSiirrot.length === 0
-    ) {
-      let voittaja = this.laskeVoittaja();
+    if (vapaitaRuutujaUusi === 0 || sallitutSiirrotUusi.length === 0) {
+      let voittaja = this.laskeVoittaja(lkm1Uusi, lkm2Uusi);
       this.setState({ voittaja: voittaja });
     }
   }
@@ -457,9 +502,7 @@ class Peli extends React.Component {
     return ruudutUusi;
   }
 
-  laskeVoittaja() {
-    let lkm1 = this.state.lkm1;
-    let lkm2 = this.state.lkm2;
+  laskeVoittaja(lkm1, lkm2) {
     if (lkm1 < lkm2) {
       return 2;
     } else if (lkm2 < lkm1) {
@@ -507,7 +550,6 @@ class Peli extends React.Component {
             voittaja={this.state.voittaja}
             lkm={this.state.lkm1}
             ruudunKoko={this.props.ruudunKoko}
-            onDragStart={this.kasitteleDragStart}
           />
           <Lauta
             laudanKoko={this.props.laudanKoko}
@@ -519,9 +561,9 @@ class Peli extends React.Component {
             nimi={this.props.nimi2}
             pelaaja="2"
             vuorossa={this.state.vuorossa}
+            voittaja={this.state.voittaja}
             lkm={this.state.lkm2}
             ruudunKoko={this.props.ruudunKoko}
-            onDragStart={this.kasitteleDragStart}
           />
         </div>
       </div>
@@ -534,11 +576,7 @@ function PelaajanTiedot(props) {
   /* jshint ignore:start */
   let tamanPelaajanVuoro = props.pelaaja == props.vuorossa;
   let raahausNappula = tamanPelaajanVuoro ? (
-    <NappulaDrag
-      pelaaja={props.pelaaja}
-      ruudunKoko={props.ruudunKoko}
-      onDragStart={props.onDragStart}
-    />
+    <NappulaDrag pelaaja={props.pelaaja} ruudunKoko={props.ruudunKoko} />
   ) : null;
   let peliPaattyi = props.voittaja != null;
   let korostus = '';
