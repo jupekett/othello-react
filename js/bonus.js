@@ -22,7 +22,7 @@
  *    % Nimien yhteydessä pelaajan laudalla olevien nappuloiden lukumäärä.
  *    % Pelinappulat siirretään laudalle drag & dropilla
  *    % Sallitut siirtoruudut korostetaan laudalla
- *    - Nappulan pudotus on sallittua vain sääntöjen mukaisiin ruutuihin.
+ *    % Nappulan pudotus on sallittua vain sääntöjen mukaisiin ruutuihin.
  *    - Sääntöjen oltava wikipedian sivun mukaiset (https://fi.wikipedia.org/wiki/Othello_(lautapeli) )
  *    % Pelin päätyttyä voittajan nimi ja nappuloiden määrä korostetaan.
  * - Tyyli
@@ -239,15 +239,17 @@ class Peli extends React.Component {
       ruudut,
       regexpit
     );
-    // TODO toteuta diagonaalien indeksien muuntaminen
-
     for (let siirto of sallitutVasenDiagonaaliSiirrot) {
       sallitutSiirrot.push(siirto);
     }
-    // let sallitutOikeaDiagonaaliSiirrot = this.annaOikeidenDiagonaalienSiirrot(ruudut, regexpit);
-    // for (let siirto of sallitutOikeaDiagonaaliSiirrot) {
-    //   sallitutSiirrot.push(siirto);
-    // }
+
+    let sallitutOikeaDiagonaaliSiirrot = this.annaOikeidenDiagonaalienSiirrot(
+      ruudut,
+      regexpit
+    );
+    for (let siirto of sallitutOikeaDiagonaaliSiirrot) {
+      sallitutSiirrot.push(siirto);
+    }
 
     return sallitutSiirrot;
   }
@@ -267,19 +269,19 @@ class Peli extends React.Component {
   }
 
   annaRivinSiirrot(rivi, i, regex) {
-    let riviStr = this.taulukonAlkiotMerkkijonoksi(rivi); // TODO TESTAA
+    let riviStr = rivi.reduce((mjono, alkio) => mjono + alkio, '');
     let siirrot = [];
     let osumat;
     while ((osumat = regex.exec(riviStr)) !== null) {
       let hahmo = osumat[0];
-      let jHahmo = osumat.index; // TODO TESTAA
-      let kaannettavanEtaisyys = hahmo.length - 1; // TODO TESTAA
+      let jHahmo = osumat.index;
+      let kaannettavanEtaisyys = hahmo.length - 1;
       let kaannettavat = [];
       while (--kaannettavanEtaisyys) {
-        let jKaannettava = jHahmo + kaannettavanEtaisyys;
-        kaannettavat.push({ i: i, j: jKaannettava });
+        let jKaanto = jHahmo + kaannettavanEtaisyys;
+        kaannettavat.push({ i: i, j: jKaanto });
       }
-      let tyhjanEtaisyys = hahmo.indexOf('0'); // TODO TESTAA
+      let tyhjanEtaisyys = hahmo.indexOf('0');
       let jSiirto = jHahmo + tyhjanEtaisyys;
       siirrot.push({
         rivi: i,
@@ -290,14 +292,6 @@ class Peli extends React.Component {
     return siirrot;
   }
 
-  taulukonAlkiotMerkkijonoksi(taulu) {
-    let mjono = '';
-    for (let alkio of taulu) {
-      mjono += alkio;
-    }
-    return mjono;
-  }
-
   annaKaikkienSarakkeidenSiirrot(ruudut, regexpit) {
     let siirrot = [];
     for (let j = 0; j < ruudut.length; j++) {
@@ -305,7 +299,7 @@ class Peli extends React.Component {
       for (let re of regexpit) {
         let sarakkeenSiirrot = this.annaRivinSiirrot(sarake, j, re);
         for (let siirto of sarakkeenSiirrot) {
-          siirto = this.kaannaSiirronIndeksit(siirto);
+          siirto = this.vaihdaSiirronIndeksit(siirto);
           siirrot.push(siirto);
         }
       }
@@ -321,12 +315,12 @@ class Peli extends React.Component {
     return sarake;
   }
 
-  kaannaSiirronIndeksit(siirto) {
+  vaihdaSiirronIndeksit(siirto) {
     let kaannettavatUusi = [];
-    for (let kaannettava of siirto.kaannettavat) {
+    for (let kaanto of siirto.kaannettavat) {
       let uusi = {
-        i: kaannettava.j,
-        j: kaannettava.i,
+        i: kaanto.j,
+        j: kaanto.i,
       };
       kaannettavatUusi.push(uusi);
     }
@@ -400,6 +394,81 @@ class Peli extends React.Component {
     }
     let siirtoUusi = {
       rivi: siirto.rivi + siirto.sarake + iOffset,
+      sarake: siirto.sarake + jOffset,
+      kaannettavat: kaannettavatUusi,
+    };
+    return siirtoUusi;
+  }
+
+  annaOikeidenDiagonaalienSiirrot(ruudut, regexpit) {
+    let siirrot = [];
+    let diagonaalit = this.annaOikeaDiagonaalit(ruudut);
+    let lkm = diagonaalit.length;
+    for (let k = 0; k < diagonaalit.length; k++) {
+      let diag = diagonaalit[k];
+      for (let re of regexpit) {
+        let diagSiirrot = this.annaRivinSiirrot(diag, k, re);
+        for (let siirto of diagSiirrot) {
+          siirto = this.muunnaOikeaDiagonaalinIndeksit(
+            siirto,
+            k,
+            lkm,
+            ruudut.length
+          );
+          siirrot.push(siirto);
+        }
+      }
+    }
+    return siirrot;
+  }
+
+  // Nurkissa (pituus-1,0) ja (0,pituus-1) ei voi olla siirtoa -->
+  // jätetään 2 indeksin väli.
+  // Aloitetaan siis vasemmasta alanurkasta: Ensin siitä ylöspäin, sitten siitä oikealle.
+  annaOikeaDiagonaalit(ruudut) {
+    let diagonaalit = [];
+    let pituus = ruudut.length;
+
+    // Ensin kerätään diagonaalit rivien mukaan.
+    for (let i = pituus - 1; 1 < i; i--) {
+      let diag = [];
+      for (let k = 0; k < i + 1; k++) {
+        diag.push(ruudut[i - k][k]);
+      }
+      diagonaalit.push(diag);
+    }
+    // Sitten kerätään diagonaalit sarakkeiden mukaan.
+    for (let j = 1; j < pituus - 2; j++) {
+      let diag = [];
+      for (let k = 0; k < pituus - j; k++) {
+        diag.push(ruudut[pituus - 1 - k][j + k]);
+      }
+      diagonaalit.push(diag);
+    }
+    return diagonaalit;
+  }
+
+  // Ensin kerättiin diagonaalit nurkasta (pituus-1,0) ylöspäin (rivejä pitkin),
+  // sitten samasta nurkasta oikealle (sarakkeita pitkin).
+  muunnaOikeaDiagonaalinIndeksit(siirto, k, lkm, laudanPituus) {
+    let iOffset = laudanPituus - 1 - 2 * k;
+    let jOffset = 0;
+    let puolivali = lkm / 2;
+    let kuljetaanSarakkeitaPitkin = puolivali < k;
+    if (kuljetaanSarakkeitaPitkin) {
+      iOffset = laudanPituus - 1 - k; // TODO tsekkaa
+      jOffset = k - Math.floor(puolivali);
+    }
+    let kaannettavatUusi = [];
+    for (let kaanto of siirto.kaannettavat) {
+      let uusi = {
+        i: kaanto.i - kaanto.j + iOffset,
+        j: kaanto.j + jOffset,
+      };
+      kaannettavatUusi.push(uusi);
+    }
+    let siirtoUusi = {
+      rivi: siirto.rivi - siirto.sarake + iOffset,
       sarake: siirto.sarake + jOffset,
       kaannettavat: kaannettavatUusi,
     };
