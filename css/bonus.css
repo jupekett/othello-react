@@ -64,7 +64,22 @@ p {
   background-color: rgb(204, 243, 112);
 }
 
+.vallattava {
+  fill: grey;
+}
+
 circle {
   stroke: black;
   stroke-width: 2;
+}
+.circle-pelaaja1 {
+  fill: black;
+}
+
+.circle-pelaaja2 {
+  fill: white;
+}
+
+.circle-vallattava {
+  fill: grey;
 }

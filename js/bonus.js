@@ -23,8 +23,12 @@
  *    % Pelinappulat siirretään laudalle drag & dropilla
  *    % Sallitut siirtoruudut korostetaan laudalla
  *    % Nappulan pudotus on sallittua vain sääntöjen mukaisiin ruutuihin.
- *    - Sääntöjen oltava wikipedian sivun mukaiset (https://fi.wikipedia.org/wiki/Othello_(lautapeli) )
+ *    - Sääntöjen oltava wikipedian sivun mukaiset https://fi.wikipedia.org/wiki/Othello_(lautapeli)
+ *        - EI VIELÄ PÄDE: jos ei sallittuja siirtoja, niin peli ei lopu heti vaan vuoro jää väliin.
+ *          Vasta kun kumpikaan ei voi tehdä siirtoja niin loppuu täysin (tai lauta täynnä).
  *    % Pelin päätyttyä voittajan nimi ja nappuloiden määrä korostetaan.
+ *    % oma : Sallitun ruudun päälle raahattaessa korostetaan vallattavat nappulat.
+ *            Kun poistutaan ruudun päältä niin poistetaan korostus.
  * - Tyyli
  *    - Pelilaudan on hyödynnettävä koko selainikkunan vapaa tila (!!!),
  *      mutta säilytettävä pelialueen suhteet järkevinä!
@@ -35,10 +39,10 @@ class App extends React.Component {
     super(props);
 
     this.state = {
-      nakyma: 'peli',
-      nimi1: 'Pinja',
-      nimi2: 'Pekka',
-      laudanKoko: 6, // ruutua per laudan sivu
+      nakyma: 'asetukset',
+      nimi1: '',
+      nimi2: '',
+      laudanKoko: 8, // ruutua per laudan sivu
       ruudunKoko: '80', //pikseliä
       // TODO ruudun koon asettaminen suhteessa ikkunan ja laudan dimensioihin!
     };
@@ -139,6 +143,7 @@ class Asetukset extends React.Component {
           type="range"
           min="4"
           max="16"
+          step="2"
           value={this.props.laudanKoko}
           required
         />
@@ -557,6 +562,8 @@ class Peli extends React.Component {
       vapaitaRuutuja: vapaitaRuutujaUusi,
       sallitutSiirrot: sallitutSiirrotUusi,
     });
+    // TODO jos ei sallittuja siirtoja, niin vuoro jää väliin!
+    //      Vasta jos kumpikaan ei voi tehdä siirtoja, niin päättyy.
     if (vapaitaRuutujaUusi === 0 || sallitutSiirrotUusi.length === 0) {
       let voittaja = this.laskeVoittaja(lkm1Uusi, lkm2Uusi);
       this.setState({ voittaja: voittaja });
@@ -630,6 +637,7 @@ class Peli extends React.Component {
             ruudunKoko={this.props.ruudunKoko}
             ruudut={this.state.ruudut}
             onDrop={this.kasitteleDrop}
+            sallitutSiirrot={this.state.sallitutSiirrot}
           />
           <PelaajanTiedot
             nimi={this.props.nimi2}
@@ -699,10 +707,14 @@ class NappulaDrag extends React.Component {
 }
 
 function Nappula(props) {
-  let ruudunKoko = props.ruudunKoko;
+  let ruudunKoko = parseInt(props.ruudunKoko);
   let r = ruudunKoko * 0.45;
-  let vari = props.pelaaja == '1' ? 'black' : 'white';
-
+  let luokka;
+  if (props.vallattava) {
+    luokka = 'circle-vallattava';
+  } else {
+    luokka = props.pelaaja == '1' ? 'circle-pelaaja1' : 'circle-pelaaja2';
+  }
   return (
     /* jshint ignore:start */
     <svg
@@ -712,61 +724,152 @@ function Nappula(props) {
       height={ruudunKoko}
       xmlns="http://www.w3.org/2000/svg"
     >
-      <circle cx={ruudunKoko * 0.5} cy={ruudunKoko * 0.5} r={r} fill={vari} />
+      <circle
+        className={luokka}
+        cx={ruudunKoko * 0.5}
+        cy={ruudunKoko * 0.5}
+        r={r}
+      />
     </svg>
     /* jshint ignore:end */
   );
 }
 
-function Lauta(props) {
-  let ruudut = [];
-  let laudanKoko = props.laudanKoko;
-  let ruudunKoko = props.ruudunKoko;
-  for (let i = 0; i < laudanKoko; i++) {
-    for (let j = 0; j < laudanKoko; j++) {
-      /* jshint ignore:start */
-      let ruutu = (
-        <Ruutu
-          key={'' + i + j}
-          rivi={i}
-          sarake={j}
-          koko={ruudunKoko}
-          merkinta={props.ruudut[i][j]}
-          onDrop={props.onDrop}
-        />
-      );
-      ruudut.push(ruutu);
-      /* jshint ignore:end */
-    }
+class Lauta extends React.Component {
+  constructor(props) {
+    super(props);
+
+    this.state = {
+      vallattavat: [],
+    };
+
+    this.kasitteleDragEnter = this.kasitteleDragEnter.bind(this);
+    // this.kasitteleDragLeave = this.kasitteleDragLeave.bind(this);
+    this.kasitteleDrop = this.kasitteleDrop.bind(this);
   }
 
-  return (
-    /* jshint ignore:start */
-    <div
-      id="lauta"
-      // Seuraava luo ruudukosta oikean kokoisen dynaamisesti :-)
-      style={{
-        gridTemplateColumns: 'repeat(' + laudanKoko + ', ' + ruudunKoko + 'px)',
-      }}
-    >
-      {ruudut}
-    </div>
-    /* jshint ignore:end */
-  );
+  annaVallattavat(rivi, sarake, siirrot) {
+    let vallattavat = [];
+    for (let siirto of siirrot) {
+      if (siirto.rivi === rivi && siirto.sarake === sarake) {
+        for (let kaanto of siirto.kaannettavat) {
+          vallattavat.push(kaanto);
+        }
+      }
+    }
+    return vallattavat;
+  }
+
+  kasitteleDragEnter(event, merkinta) {
+    if (merkinta != '3') {
+      this.setState({ vallattavat: [] });
+      return;
+    }
+    let id = event.target.id; // muotoa r12s5
+    let rIndeksi = id.indexOf('r') + 1;
+    let sIndeksi = id.indexOf('s') + 1;
+    let riviStr = id.substring(rIndeksi, sIndeksi);
+    let rivi = parseInt(riviStr);
+    let sarakeStr = id.substring(sIndeksi);
+    let sarake = parseInt(sarakeStr);
+
+    let sallitutSiirrot = this.props.sallitutSiirrot;
+    let vallattavat = this.annaVallattavat(rivi, sarake, sallitutSiirrot);
+    this.setState({ vallattavat: vallattavat });
+  }
+
+  kasitteleDrop(event, rivi, sarake) {
+    this.setState({ vallattavat: [] });
+    this.props.onDrop(event, rivi, sarake);
+  }
+
+  onkoRuutuVallattava(i, j, vallattavat) {
+    let onVallattava = false;
+    for (let valtaus of vallattavat) {
+      if (valtaus.i == i && valtaus.j == j) {
+        onVallattava = true;
+        break;
+      }
+    }
+    return onVallattava;
+  }
+
+  render() {
+    let ruudut = [];
+    let laudanKoko = this.props.laudanKoko;
+    let ruudunKoko = this.props.ruudunKoko;
+    for (let i = 0; i < laudanKoko; i++) {
+      for (let j = 0; j < laudanKoko; j++) {
+        let onVallattava = this.onkoRuutuVallattava(
+          i,
+          j,
+          this.state.vallattavat
+        );
+        /* jshint ignore:start */
+        let ruutu = (
+          <Ruutu
+            key={'' + i + j}
+            rivi={i}
+            sarake={j}
+            koko={ruudunKoko}
+            merkinta={this.props.ruudut[i][j]}
+            onDragEnter={this.kasitteleDragEnter}
+            onDragLeave={this.kasitteleDragLeave}
+            onDrop={this.kasitteleDrop}
+            vallattava={onVallattava}
+          />
+        );
+        ruudut.push(ruutu);
+        /* jshint ignore:end */
+      }
+    }
+    return (
+      /* jshint ignore:start */
+      <div
+        id="lauta"
+        // Seuraava luo ruudukosta oikean kokoisen dynaamisesti :-)
+        style={{
+          gridTemplateColumns:
+            'repeat(' + laudanKoko + ', ' + ruudunKoko + 'px)',
+        }}
+      >
+        {ruudut}
+      </div>
+      /* jshint ignore:end */
+    );
+  }
 }
 
 class Ruutu extends React.Component {
   constructor(props) {
     super(props);
 
+    this.kasitteleDragEnter = this.kasitteleDragEnter.bind(this);
     this.kasitteleDragOver = this.kasitteleDragOver.bind(this);
+    // this.kasitteleDragLeave = this.kasitteleDragLeave.bind(this);
     this.kasitteleDrop = this.kasitteleDrop.bind(this);
+
+    this.state = {
+      ruudunKoko: this.props.ruudunKoko,
+      onVallattava: this.props.vallattava,
+    };
+  }
+
+  // Liitetään tapahtumaan tieto siitä millaiseen ruutuun saavuttiin.
+  kasitteleDragEnter(event) {
+    this.props.onDragEnter(event, this.props.merkinta);
   }
 
   kasitteleDragOver(event) {
     event.preventDefault();
     event.dataTransfer.dropEffect = 'copy';
   }
+
+  /* kasitteleDragLeave(event) {
+    if (this.props.merkinta == '3') {
+      this.props.onDragLeave(event, this.props.merkinta);
+    }
+  } */
 
   kasitteleDrop(event, rivi, sarake) {
     event.preventDefault();
@@ -788,7 +891,11 @@ class Ruutu extends React.Component {
       nappula = null;
     } else if (merkinta === pelaaja1 || merkinta === pelaaja2) {
       nappula = (
-        <Nappula pelaaja={this.props.merkinta} ruudunKoko={ruudunKoko} />
+        <Nappula
+          pelaaja={this.props.merkinta}
+          ruudunKoko={ruudunKoko}
+          vallattava={this.props.vallattava}
+        />
       );
     } else if (merkinta === sallittu) {
       luokkaSallittu = ' sallittu';
@@ -807,7 +914,9 @@ class Ruutu extends React.Component {
         id={'r' + this.props.rivi + 's' + this.props.sarake}
         style={dimensiot}
         className={'ruutu' + luokkaSallittu}
+        onDragEnter={this.kasitteleDragEnter}
         onDragOver={this.kasitteleDragOver}
+        onDragLeave={this.kasitteleDragLeave}
         onDrop={(e) => this.kasitteleDrop(e, rivi, sarake)}
       >
         {nappula}
