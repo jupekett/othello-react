@@ -160,7 +160,6 @@ class Peli extends React.Component {
       vuorossaAlku,
       ruudutAlku
     );
-
     let merkitytRuudutAlku = this.merkitseSallitutRuudut(
       sallitutSiirrotAlku,
       ruudutAlku
@@ -214,11 +213,11 @@ class Peli extends React.Component {
 
     let regexpit = [];
     // Jos saavutaan oman ja vihollisten nappien jälkeen tyhjään (/1,[2,]+0/)
-    let regexStr1 = '' + pelaaja + ',[' + vastus + ',]+' + tyhja;
+    let regexStr1 = '' + pelaaja + '[' + vastus + ']+' + tyhja;
     regexpit.push(new RegExp(regexStr1, 'g'));
 
     // Jos aiemmin oli tyhjä, johon olisi voitu tehdä siirto (/0,[2,]+1/)
-    let regexStr2 = '' + tyhja + ',[' + vastus + ',]+' + pelaaja;
+    let regexStr2 = '' + tyhja + '[' + vastus + ']+' + pelaaja;
     regexpit.push(new RegExp(regexStr2, 'g'));
 
     let sallitutSiirrot = [];
@@ -268,19 +267,19 @@ class Peli extends React.Component {
   }
 
   annaRivinSiirrot(rivi, i, regex) {
-    let riviStr = rivi.toString();
+    let riviStr = this.taulukonAlkiotMerkkijonoksi(rivi); // TODO TESTAA
     let siirrot = [];
     let osumat;
     while ((osumat = regex.exec(riviStr)) !== null) {
       let hahmo = osumat[0];
-      let jHahmo = parseInt(osumat.index / 2); // Joka toinen merkki pilkku --> ei huomioida
-      let kaannettavanEtaisyys = Math.floor(hahmo.length / 2);
+      let jHahmo = osumat.index; // TODO TESTAA
+      let kaannettavanEtaisyys = hahmo.length - 1; // TODO TESTAA
       let kaannettavat = [];
       while (--kaannettavanEtaisyys) {
         let jKaannettava = jHahmo + kaannettavanEtaisyys;
         kaannettavat.push({ i: i, j: jKaannettava });
       }
-      let tyhjanEtaisyys = Math.floor(hahmo.indexOf('0') / 2);
+      let tyhjanEtaisyys = hahmo.indexOf('0'); // TODO TESTAA
       let jSiirto = jHahmo + tyhjanEtaisyys;
       siirrot.push({
         rivi: i,
@@ -289,6 +288,14 @@ class Peli extends React.Component {
       });
     }
     return siirrot;
+  }
+
+  taulukonAlkiotMerkkijonoksi(taulu) {
+    let mjono = '';
+    for (let alkio of taulu) {
+      mjono += alkio;
+    }
+    return mjono;
   }
 
   annaKaikkienSarakkeidenSiirrot(ruudut, regexpit) {
@@ -375,26 +382,24 @@ class Peli extends React.Component {
   // ensin kerättiin diagonaalit keskiviivasta alaspäin (rivejä pitkin), sitten
   // keskiviivasta oikealle (sarakkeita pitkin).
   muunnaVasenDiagonaalinIndeksit(siirto, k, lkm) {
-    let iOffset;
-    let jOffset;
-    let kuljetaanRivejaPitkin = k < lkm / 2;
-    if (kuljetaanRivejaPitkin) {
-      iOffset = k;
-      jOffset = 0;
-    } else {
-      iOffset = 0;
-      jOffset = k;
+    let iOffset = 0;
+    let jOffset = 0;
+    let puolivali = lkm / 2;
+    let kuljetaanSarakkeitaPitkin = puolivali < k;
+    if (kuljetaanSarakkeitaPitkin) {
+      iOffset = -k;
+      jOffset = k - Math.floor(puolivali);
     }
     let kaannettavatUusi = [];
     for (let kaanto of siirto.kaannettavat) {
       let uusi = {
-        i: kaanto.i + kaanto.j, // FIXME offset turha vai tarpeen? ONGELMIA
+        i: kaanto.i + kaanto.j + iOffset,
         j: kaanto.j + jOffset,
       };
       kaannettavatUusi.push(uusi);
     }
     let siirtoUusi = {
-      rivi: siirto.rivi + siirto.sarake, // FIXME offset turha vai tarpeen? ONGELMIA
+      rivi: siirto.rivi + siirto.sarake + iOffset,
       sarake: siirto.sarake + jOffset,
       kaannettavat: kaannettavatUusi,
     };
@@ -403,7 +408,6 @@ class Peli extends React.Component {
 
   merkitseSallitutRuudut(sallitutSiirrot, ruudut) {
     let ruudutUudet = this.kopioiMatriisi(ruudut);
-    ruudutUudet = this.nollaaSallitutRuudut(ruudutUudet);
 
     let sallittu = 3;
     for (let siirto of sallitutSiirrot) {
@@ -454,6 +458,7 @@ class Peli extends React.Component {
     }
     let pelaaja = +event.dataTransfer.getData('pelaaja');
     let ruudutUusi = this.kopioiMatriisi(ruudut);
+    ruudutUusi = this.nollaaSallitutRuudut(ruudutUusi);
     ruudutUusi[rivi][sarake] = +pelaaja;
 
     ruudutUusi = this.kaannaVallatutNappulat(
