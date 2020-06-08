@@ -128,6 +128,7 @@ class Asetukset extends React.Component {
           value={this.props.nimi1}
           required
           onChange={this.kasitteleChange}
+          placeholder="Pinja"
         />
         <label htmlFor="nimi2">Pelaajan 2 nimi:</label>
         <input
@@ -136,6 +137,7 @@ class Asetukset extends React.Component {
           value={this.props.nimi2}
           required
           onChange={this.kasitteleChange}
+          placeholder="Pekka"
         />
         <label htmlFor="laudanKoko">Pelilaudan koko: </label>
         <input
