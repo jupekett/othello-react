@@ -43,33 +43,66 @@ class App extends React.Component {
       nimi1: '',
       nimi2: '',
       laudanKoko: 8, // ruutua per laudan sivu
-      ruudunKoko: '80', //pikseliä
+      ruudunKoko: 80, //pikseliä
       // TODO ruudun koon asettaminen suhteessa ikkunan ja laudan dimensioihin!
     };
 
+    this.kasitteleNimenBlur = this.kasitteleNimenBlur.bind(this);
     this.kasitteleLomakeChange = this.kasitteleLomakeChange.bind(this);
     this.kasitteleSubmit = this.kasitteleSubmit.bind(this);
   }
 
+  kasitteleNimenBlur(event) {
+    let input = event.target;
+
+    // TODO syötteen sanitointi? Esim. erikoismerkkien kielto regexillä
+    if (input.value.trim() === '') {
+      input.setCustomValidity('Nimi ei voi olla tyhjä.');
+      input.reportValidity();
+    } else if (this.state.nimi1.trim() === this.state.nimi2.trim()) {
+      input.setCustomValidity('Pelaajien nimien ei kannata olla samat.');
+      input.reportValidity();
+    }
+  }
+
   kasitteleLomakeChange(event) {
-    let kohdeInput = event.target;
+    let input = event.target;
+    input.setCustomValidity('');
 
-    kohdeInput.setCustomValidity('');
-
-    switch (kohdeInput.type) {
+    switch (input.type) {
       case 'range': {
-        this.setState({ laudanKoko: +kohdeInput.value });
+        this.setState({ laudanKoko: +input.value });
         break;
       }
       case 'text': {
-        this.setState({ [kohdeInput.id]: kohdeInput.value });
+        this.setState({ [input.id]: input.value });
       }
     }
   }
 
   kasitteleSubmit(event) {
     event.preventDefault();
-    this.setState({ nakyma: 'peli' });
+
+    /*     const ikkunanLeveys =
+      window.innerWidth ||
+      document.documentElement.clientWidth ||
+      document.body.clientWidth; // Huomioidaan eri selaimet.
+    const ikkunanKorkeus =
+      window.innerHeight ||
+      document.documentElement.clientHeight ||
+      document.body.clientHeight; // Huomioidaan eri selaimet.
+    const laudanLeveys =
+      ikkunanLeveys < ikkunanKorkeus ? ikkunanLeveys : ikkunanKorkeus;
+    const marginaali = this.state.laudanKoko * 2; // 2px per ruutu
+    const laudanKoko = this.state.laudanKoko;
+    const laudanRuudunKoko = (laudanLeveys * 0.8) / laudanKoko; */
+
+    this.setState({
+      nakyma: 'peli',
+      nimi1: this.state.nimi1.trim(),
+      nimi2: this.state.nimi2.trim(),
+      // ruudunKoko: laudanRuudunKoko,
+    });
   }
 
   render() {
@@ -80,6 +113,7 @@ class App extends React.Component {
           nimi1={this.state.nimi1}
           nimi2={this.state.nimi2}
           laudanKoko={this.state.laudanKoko}
+          onBlur={this.kasitteleNimenBlur}
           onChange={this.kasitteleLomakeChange}
           onSubmit={this.kasitteleSubmit}
         />
@@ -93,10 +127,10 @@ class App extends React.Component {
       );
 
     return (
-      <React.Fragment>
+      <div id="div-sivu">
         <h1 id="h1-paaotsikko">Othello</h1>
         {nakyma}
-      </React.Fragment>
+      </div>
     );
     /* jshint ignore:end */
   }
@@ -105,8 +139,13 @@ class App extends React.Component {
 class Asetukset extends React.Component {
   constructor(props) {
     super(props);
+    this.kasitteleBlur = this.kasitteleBlur.bind(this);
     this.kasitteleChange = this.kasitteleChange.bind(this);
     this.kasitteleSubmit = this.kasitteleSubmit.bind(this);
+  }
+
+  kasitteleBlur(event) {
+    this.props.onBlur(event);
   }
 
   kasitteleChange(event) {
@@ -126,9 +165,10 @@ class Asetukset extends React.Component {
           type="text"
           id="nimi1"
           value={this.props.nimi1}
-          required
-          onChange={this.kasitteleChange}
           placeholder="Pinja"
+          required
+          onBlur={this.kasitteleBlur}
+          onChange={this.kasitteleChange}
         />
         <label htmlFor="nimi2">Pelaajan 2 nimi:</label>
         <input
@@ -136,18 +176,19 @@ class Asetukset extends React.Component {
           id="nimi2"
           value={this.props.nimi2}
           required
+          onBlur={this.kasitteleBlur}
           onChange={this.kasitteleChange}
           placeholder="Pekka"
         />
         <label htmlFor="laudanKoko">Pelilaudan koko: </label>
         <input
-          onChange={this.kasitteleChange}
           type="range"
           min="4"
           max="16"
           step="2"
           value={this.props.laudanKoko}
           required
+          onChange={this.kasitteleChange}
         />
         <p>{this.props.laudanKoko + 'x' + this.props.laudanKoko}</p>
         <input type="submit" form="asetuslomake" value="Aloita peli" />

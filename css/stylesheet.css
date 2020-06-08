@@ -37,6 +37,13 @@ p {
   align-items: center;
 }
 
+#div-sivu {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 #div-tiedot-ja-lauta {
   width: 100%;
   display: flex;
