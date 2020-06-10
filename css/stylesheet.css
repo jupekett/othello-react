@@ -1,14 +1,27 @@
 /** @format */
 
-/* TODO
-    - Pelilaudan on hyödynnettävä koko selainikkunan vapaa tila!
-      -  Harkitse vaikka CSS-muuttujan käyttöä skaalaamiseen?
-    - mediakyselyt
-      - puhelimella pelialueen flex-direction columniksi
-*/
+/* * * * * Yleiset säännöt * * * * * */
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
 
 p {
   margin: 0;
+}
+
+.div-keskitetty-sisalto {
+  display: flex;
+  justify-content: center;
+}
+
+.korostus {
+  font-weight: bold;
 }
 
 #asetuslomake {
@@ -18,20 +31,9 @@ p {
   align-items: center;
 }
 
-#h1-paaotsikko {
-  text-align: center;
-}
-
-#ilmoitus {
-  margin: 0;
-}
-
-#lauta {
-  display: grid;
-  margin: 20px;
-}
-
 #div-pelialue {
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -39,46 +41,35 @@ p {
 
 #div-sivu {
   width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
+  justify-content: flex-start;
   align-items: center;
 }
 
-#div-tiedot-ja-lauta {
-  width: 100%;
-  display: flex;
-  flex-direction: row;
-  justify-content: center;
+#h1-paaotsikko {
+  margin: 0;
+  font-size: 3em;
+  text-align: center;
 }
 
-.div-pelaajan-tiedot {
-  word-wrap: break-word; /* TODO word wrap jos pelaajan nimi on tosi pitkä */
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+/* * * * * Pelaajien tietojen alue * * * *  */
+
+table {
+  max-width: 100%;
+  margin: 0 20px;
+  font-size: 1.25em;
+  border-collapse: collapse;
+  table-layout: fixed;
 }
 
-.korostus {
-  font-weight: bold;
+td {
+  padding: 5px;
+  border: 2px solid grey;
+  text-align: center;
 }
 
-.ruutu {
-  border: 1px solid rgb(173, 255, 126);
-  background-color: #43c043;
-}
-
-.sallittu {
-  background-color: rgb(204, 243, 112);
-}
-
-.vallattava {
-  fill: grey;
-}
-
-circle {
-  stroke: black;
-  stroke-width: 2;
-}
 .circle-pelaaja1 {
   fill: black;
 }
@@ -87,6 +78,71 @@ circle {
   fill: white;
 }
 
+.div-pelaajan-tiedot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-align: center;
+}
+
+.div-pelaajan-tiedot1 {
+  justify-self: end;
+  /* justify-items: center; */
+}
+
+.div-pelaajan-tiedot2 {
+  justify-self: start;
+  /* justify-items: center; */
+}
+
+.p-pelaaja {
+  overflow-wrap: anywhere;
+  font-size: 1.25em;
+}
+
+#div-tietoalue {
+  width: 100%;
+  margin: 20px 0;
+  display: grid;
+  grid-template-columns: 2fr 1fr 2fr;
+}
+
+#th-pisteet {
+  font-size: 1.2em;
+  font-weight: bold;
+  text-align: center;
+}
+
+#ilmoitus {
+  margin: 0;
+}
+
+/* * * * Pelilauta, ruudut ja nappulat * * * * */
+
+circle {
+  stroke: black;
+  stroke-width: 2;
+}
+
 .circle-vallattava {
   fill: grey;
+}
+
+.ruutu {
+  border: 1px solid rgb(173, 255, 126);
+  background-color: #43c043;
+  box-sizing: border-box;
+}
+
+.sallittu {
+  background-color: #57ff57;
+  border: 2px dashed white;
+}
+
+.vallattava {
+  fill: grey;
+}
+
+#lauta {
+  display: grid;
 }
