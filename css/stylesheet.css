@@ -1,5 +1,7 @@
 /** @format */
 
+/* TODO pisteiden korostaminen kun voittaja löytyy*/
+
 /* * * * * Yleiset säännöt * * * * * */
 
 html,
@@ -20,8 +22,12 @@ p {
   justify-content: center;
 }
 
-.korostus {
+.korostustettu {
   font-weight: bold;
+}
+
+.piilotettu {
+  visibility: hidden;
 }
 
 #asetuslomake {
@@ -33,19 +39,11 @@ p {
 
 #div-pelialue {
   width: 100%;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
 }
 
 #div-sivu {
   width: 100%;
   height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  align-items: center;
 }
 
 #h1-paaotsikko {
@@ -78,33 +76,32 @@ td {
   fill: white;
 }
 
-.div-pelaajan-tiedot {
+.div-pelaajan-tiedot1,
+.div-pelaajan-tiedot2 {
   display: flex;
+  font-size: 1.25em;
   flex-direction: column;
-  align-items: center;
-  box-align: center;
+  overflow-wrap: anywhere;
 }
 
 .div-pelaajan-tiedot1 {
   justify-self: end;
-  /* justify-items: center; */
 }
 
 .div-pelaajan-tiedot2 {
   justify-self: start;
-  /* justify-items: center; */
 }
 
-.p-pelaaja {
-  overflow-wrap: anywhere;
-  font-size: 1.25em;
+.div-pelaajan-tiedot1,
+.div-pelaajan-tiedot2 > p {
+  text-align: center;
 }
 
 #div-tietoalue {
   width: 100%;
   margin: 20px 0;
   display: grid;
-  grid-template-columns: 2fr 1fr 2fr;
+  grid-template-columns: 2fr 1.5fr 2fr;
 }
 
 #th-pisteet {
@@ -125,7 +122,7 @@ circle {
 }
 
 .circle-vallattava {
-  fill: grey;
+  fill: #999;
 }
 
 .ruutu {
@@ -143,6 +140,47 @@ circle {
   fill: grey;
 }
 
+#div-lauta-container {
+  width: 100%;
+  /* height: 100%; */
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
 #lauta {
   display: grid;
+}
+
+/* Matkapuhelinnäyttöjä varten */
+@media all and (max-width: 599px) {
+  #h1-paaotsikko {
+    font-size: 2em;
+  }
+
+  table {
+    margin: 0 5px;
+    font-size: 1em;
+    table-layout: auto;
+  }
+
+  td {
+    padding: 2px;
+    border: 1px solid grey;
+  }
+
+  .div-pelaajan-tiedot1,
+  .div-pelaajan-tiedot2 {
+    font-size: 1em;
+  }
+
+  #div-tietoalue {
+    width: 100%;
+    margin: 5px 0;
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+
+  #th-pisteet {
+    font-size: 1em;
+  }
 }
