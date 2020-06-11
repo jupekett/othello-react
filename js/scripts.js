@@ -31,7 +31,7 @@
  *            Kun poistutaan ruudun päältä niin poistetaan korostus.
  *    - oma: Kun peli päättyy niin kaksi nappulaa: asetuksiin, tai uusi peli.
  * - Tyyli
- *    - Pelilaudan on hyödynnettävä koko selainikkunan vapaa tila (!!!),
+ *    % Pelilaudan on hyödynnettävä koko selainikkunan vapaa tila,
  *      mutta säilytettävä pelialueen suhteet järkevinä!
  *    - Sovelluksen oltava responsiivinen: toimittava myös kännykällä.
  *      - HUOM!! HTML5 Drag-n-drop ei toimi mobiili-Chromella!
@@ -43,13 +43,12 @@ class App extends React.Component {
     super(props);
 
     this.state = {
-      nakyma: 'peli',
+      nakyma: 'asetukset',
       nimi1: 'Asko',
       nimi2: 'Annastiinaliisariinamiina',
       laudanKoko: 8, // ruutua per laudan sivu
       ruudunKoko: 0, // pikseliä, asetetaan mounttaamisen jälkeen
       ikkunanLeveys: 0, // pikseliä, asetetaan mounttaamisen jälkeen
-      // TODO ruudun koon asettaminen suhteessa ikkunan ja laudan dimensioihin!
     };
 
     this.kasitteleNimenBlur = this.kasitteleNimenBlur.bind(this);
@@ -134,14 +133,10 @@ class App extends React.Component {
   kasitteleResize() {
     const ruudunKoko = this.annaRuudunKoko();
     const ikkunanLeveys = this.annaIkkunanLeveys();
-    const ruudunKokoMuuttui = this.state.ruudunKoko !== ruudunKoko;
-    const ikkunanLeveysMuuttui = this.state.ikkunanLeveys !== ikkunanLeveys;
-    if (ruudunKokoMuuttui || ikkunanLeveysMuuttui) {
-      this.setState({
-        ruudunKoko: ruudunKoko,
-        ikkunanLeveys: ikkunanLeveys,
-      });
-    }
+    this.setState({
+      ruudunKoko: ruudunKoko,
+      ikkunanLeveys: ikkunanLeveys,
+    });
   }
 
   kasitteleSubmit(event) {
@@ -844,11 +839,12 @@ class NappulaDrag extends React.Component {
   }
 
   render() {
+    const onRaahattava = this.props.luokka === 'piilotettu' ? false : true;
     return (
       /* jshint ignore:start */
       <div
         className="div-keskitetty-sisalto"
-        draggable="true"
+        draggable={onRaahattava}
         onDragStart={this.kasitteleDragStart || null}
       >
         <Nappula {...this.props} />
