@@ -48,7 +48,7 @@ class App extends React.Component {
       nakyma: 'peli',
       nimi1: 'Asko',
       nimi2: 'Annastiinaliisariinamiina',
-      laudanKoko: 4, // ruutua per laudan sivu
+      laudanKoko: 6, // ruutua per laudan sivu
       ruudunKoko: 0, // pikseliä, asetetaan mounttaamisen jälkeen
       ikkunanLeveys: 0, // pikseliä, asetetaan mounttaamisen jälkeen
     };
@@ -299,7 +299,17 @@ class Peli extends React.Component {
         ruudut[i1][i2] = 1 + Math.abs(i1 - i2); // 1 ja 2 vuorotellen
       }
     }
-    return ruudut;
+    // DEBUGGAUSTA VARTEN MUUTAMA PELITILANNE, POISTA
+    const ruudut6x6v1 = [
+      [1, 0, 0, 0, 0, 1],
+      [2, 1, 1, 1, 1, 1],
+      [2, 1, 1, 1, 1, 2],
+      [2, 1, 2, 1, 2, 2],
+      [2, 2, 2, 2, 2, 2],
+      [2, 2, 2, 2, 3, 3],
+    ];
+    return ruudut6x6v1;
+    //return ruudut;
   }
 
   annaSallitutSiirrot(pelaaja, ruudut) {
@@ -602,6 +612,18 @@ class Peli extends React.Component {
     return lkm;
   }
 
+  laskeVapaatRuudut(ruudut) {
+    let lkm = 0;
+    for (let rivi of ruudut) {
+      for (let ruutu of rivi) {
+        if (ruutu === 0) {
+          lkm++;
+        }
+      }
+    }
+    return lkm;
+  }
+
   kopioiMatriisi(ruudut) {
     const ruudutUusi = [];
     for (let rivi of ruudut) {
@@ -618,10 +640,24 @@ class Peli extends React.Component {
       return;
     }
     const pelaaja = +event.dataTransfer.getData('pelaaja');
-    if (pelaaja === 0) {
+    if (pelaaja !== 1 && pelaaja !== 2) {
       return; // tapahtui virheellinen drop, esimerkiksi tekstiä.
     }
-    const ruudutKopio = this.kopioiMatriisi(ruudut);
+
+    const uusiTila = this.annaUusiTila(rivi, sarake, pelaaja, this.state);
+    const eiMahdollisiaSiirtoja = uusiTila.sallitutSiirrot.length === 0;
+    const vapaitaRuutujaOnJaljella = 0 < uusiTila.vapaitaRuutuja;
+    const hypataanVuoronYli = eiMahdollisiaSiirtoja && vapaitaRuutujaOnJaljella;
+    uusiTila.vuoroJaiValiin = hypataanVuoronYli;
+    const korjattuTila = hypataanVuoronYli
+      ? this.annaUusiTila(rivi, sarake, uusiTila.vuorossa, uusiTila)
+      : uusiTila;
+    korjattuTila.vuoroJaiValiin = hypataanVuoronYli;
+    this.setState(korjattuTila);
+  }
+
+  annaUusiTila(rivi, sarake, pelaaja, tila) {
+    const ruudutKopio = this.kopioiMatriisi(tila.ruudut);
     let ruudutNollattu = this.nollaaSallitutRuudut(ruudutKopio);
     ruudutNollattu[rivi][sarake] = +pelaaja;
 
@@ -629,19 +665,20 @@ class Peli extends React.Component {
       rivi,
       sarake,
       pelaaja,
-      this.state.sallitutSiirrot,
+      tila.sallitutSiirrot,
       ruudutNollattu
     );
-
-    const seuraavaPelaaja = pelaaja === 1 ? 2 : 1;
+    // TODO FIXME jos vuoro jäi väliin, niin sen jälkeen pelaaja on aina sama.
+    // Missä voit muuttaa siten että ensimmäisen vuoron hyppäyksen jälkeen
+    // pelaaminen jatkuu vuorotellen?
+    const seuraavaPelaaja = tila.vuoroJaiValiin ? pelaaja : 1 + (pelaaja % 2);
     const sallitutSiirrotUusi = this.annaSallitutSiirrot(
       seuraavaPelaaja,
       ruudutKaannetty
     );
-
-    const vapaitaRuutujaUusi = --this.state.vapaitaRuutuja;
     const vuoroJaaValiin = sallitutSiirrotUusi.length === 0;
-    const kaksiVuoroaJaiValiin = this.state.vuoroJaiValiin && vuoroJaaValiin;
+    const kaksiVuoroaJaiValiin = tila.vuoroJaiValiin && vuoroJaaValiin;
+    const vapaitaRuutujaUusi = this.laskeVapaatRuudut(ruudutKaannetty);
     const peliPaattyy = vapaitaRuutujaUusi === 0 || kaksiVuoroaJaiValiin;
 
     const ruudutMerkitty = this.merkitseSallitutRuudut(
@@ -649,31 +686,30 @@ class Peli extends React.Component {
       ruudutKaannetty
     );
     const lkm1Uusi = this.laskePelaajanNappulat(1, ruudutMerkitty);
-    const lkm2Uusi =
-      peliPaattyy && 0 < vapaitaRuutujaUusi
-        ? this.state.laudanKoko * this.state.laudanKoko - lkm1Uusi
-        : this.laskePelaajanNappulat(2, ruudutMerkitty);
+    const lkm2Uusi = this.laskePelaajanNappulat(2, ruudutMerkitty);
     const voittaja = peliPaattyy
       ? this.laskeVoittaja(lkm1Uusi, lkm2Uusi)
       : null;
 
+    // Erikoistapaus: jos peli päättyy ennen kuin lauta on täynnä, niin
+    // voittavan pelaajan pisteisiin lisätään tyhjien ruutujen lkm.
+    const lkm1Korjattu =
+      voittaja === 1 ? lkm1Uusi + vapaitaRuutujaUusi : lkm1Uusi;
+    const lkm2Korjattu =
+      voittaja === 2 ? lkm2Uusi + vapaitaRuutujaUusi : lkm2Uusi;
+
     const seuraavaPelaajaOikeasti = vuoroJaaValiin ? pelaaja : seuraavaPelaaja;
 
-    this.setState({
+    const uusiTila = {
       ruudut: ruudutMerkitty,
       vuorossa: seuraavaPelaajaOikeasti,
-      vuoroJaiValiin: vuoroJaaValiin,
-      lkm1: lkm1Uusi,
-      lkm2: lkm2Uusi,
+      lkm1: lkm1Korjattu,
+      lkm2: lkm2Korjattu,
       vapaitaRuutuja: vapaitaRuutujaUusi,
       sallitutSiirrot: sallitutSiirrotUusi,
       voittaja: voittaja,
-    });
-
-    // TODO jos vuoro jää kerran väliin, niin uskaltaako kutsua tätä funktiota uudestaan?
-    /* if (vuoroJaaValiin && !kaksiVuoroaJaiValiin) {
-      this.kasitteleDrop(event, rivi, sarake);
-    } */
+    };
+    return uusiTila;
   }
 
   kaannaVallatutNappulat(rivi, sarake, pelaaja, sallitutSiirrot, ruudut) {
@@ -896,8 +932,7 @@ class Selostusteksti extends React.Component {
   }
 
   annaVuorossaTeksti(vuorossa, vuoroJaiValiin) {
-    const vuorossaUusi = vuoroJaiValiin ? 2 - (vuorossa % 2) : vuorossa;
-    const nimi = this.props['nimi' + vuorossaUusi];
+    const nimi = this.props['nimi' + vuorossa];
     const teksti = vuoroJaiValiin
       ? 'Ei sallittuja siirtoja, ' + nimi + ' jatkaa'
       : 'Vuorossa: ' + nimi;
