@@ -22,7 +22,7 @@ p {
   justify-content: center;
 }
 
-.korostustettu {
+.korostettu {
   font-weight: bold;
 }
 
@@ -99,9 +99,13 @@ td {
 
 #div-tietoalue {
   width: 100%;
-  margin: 20px 0;
   display: grid;
   grid-template-columns: 2fr 1.5fr 2fr;
+}
+
+#p-selostus {
+  font-size: 1.5em;
+  text-align: center;
 }
 
 #th-pisteet {
@@ -153,11 +157,7 @@ circle {
 }
 
 /* Matkapuhelinnäyttöjä varten */
-@media all and (max-width: 599px) {
-  #h1-paaotsikko {
-    font-size: 2em;
-  }
-
+@media all and (max-width: 600px) {
   table {
     margin: 0 5px;
     font-size: 1em;
@@ -176,8 +176,15 @@ circle {
 
   #div-tietoalue {
     width: 100%;
-    margin: 5px 0;
     grid-template-columns: 1fr 1fr 1fr;
+  }
+
+  #h1-paaotsikko {
+    font-size: 2em;
+  }
+
+  #p-selostus {
+    font-size: 1em;
   }
 
   #th-pisteet {
