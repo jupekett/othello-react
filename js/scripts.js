@@ -9,7 +9,7 @@
 /**
  * Bonustehtävän vaatimukset:
  * % Kaksi pelaajaa: musta ja valkoinen (musta aloittaa == pelaaja 1)
- * % Asetukset
+ * - Asetukset
  *    % Pelaajien nimet
  *    % Pelilaudan koko sliderilla
  *    % Laudan koko välillä 4x4 - 16x16
@@ -17,28 +17,30 @@
  *    % Nimi ei saa olla pelkkää whitespacea (oma)
  *    % Pelaajien nimien oltava erit (oma)
  *    % Asetukset eivät saa näkyä pelin aikana.
+ *    - ulkoasu kuntoon
  * - Pelinäkymä
  *    % Pelaajien nimet laudan vieressä
  *    % Nimien yhteydessä pelaajan laudalla olevien nappuloiden lukumäärä.
  *    % Pelinappulat siirretään laudalle drag & dropilla
  *    % Sallitut siirtoruudut korostetaan laudalla
  *    % Nappulan pudotus on sallittua vain sääntöjen mukaisiin ruutuihin.
- *    - Sääntöjen oltava wikipedian sivun mukaiset https://fi.wikipedia.org/wiki/Othello_(lautapeli)
- *        - EI VIELÄ PÄDE: jos ei sallittuja siirtoja, niin peli ei lopu heti vaan vuoro jää väliin.
+ *    % Sääntöjen oltava wikipedian sivun mukaiset https://fi.wikipedia.org/wiki/Othello_(lautapeli)
+ *        % Jos ei sallittuja siirtoja, niin peli ei lopu heti vaan vuoro jää väliin.
  *          Vasta kun kumpikaan ei voi tehdä siirtoja niin loppuu täysin (tai lauta täynnä).
- *        - Jos peli päättyy ennen kuin lauta täyttyy, niin voittavan pelaajan
+ *        % Jos peli päättyy ennen kuin lauta täyttyy, niin voittavan pelaajan
  *          pisteet "täytetään" aivan kuin laudalla olisi 64 nappulaa.
  *    % Pelin päätyttyä voittajan nimi ja nappuloiden määrä korostetaan.
- *    % oma : Sallitun ruudun päälle raahattaessa korostetaan vallattavat nappulat.
- *            Kun poistutaan ruudun päältä niin poistetaan korostus.
+ *    % oma: Sallitun ruudun päälle raahattaessa korostetaan vallattavat nappulat.
+ *           Kun poistutaan ruudun päältä niin poistetaan korostus.
  *    - oma: Kun peli päättyy niin kaksi nappulaa: asetuksiin, tai uusi peli.
  * - Tyyli
  *    % Pelilaudan on hyödynnettävä koko selainikkunan vapaa tila,
  *      mutta säilytettävä pelialueen suhteet järkevinä!
  *    - Sovelluksen oltava responsiivinen: toimittava myös kännykällä.
- *      - HUOM!! HTML5 Drag-n-drop ei toimi mobiili-Chromella!
- *      - Pitäisi lisäksi antaa tuki touch-komennoille, mutta alkaa tuntua
- *        jo liian suurelta hommalta tähän pistemäärään nähden.
+ *        % ulkoasu
+ *        - HUOM!! HTML5 Drag-n-drop ei toimi mobiili-Chromella!
+ *          Pitäisi lisäksi antaa tuki touch-komennoille, mutta alkaa tuntua
+ *          jo liian suurelta hommalta tähän pistemäärään nähden.
  */
 class App extends React.Component {
   constructor(props) {
@@ -48,7 +50,7 @@ class App extends React.Component {
       nakyma: 'peli',
       nimi1: 'Asko',
       nimi2: 'Annastiinaliisariinamiina',
-      laudanKoko: 6, // ruutua per laudan sivu
+      laudanKoko: 4, // ruutua per laudan sivu
       ruudunKoko: 0, // pikseliä, asetetaan mounttaamisen jälkeen
       ikkunanLeveys: 0, // pikseliä, asetetaan mounttaamisen jälkeen
     };
@@ -268,7 +270,8 @@ class Peli extends React.Component {
       sallitutSiirrot: sallitutSiirrotAlku,
       ruudut: merkitytRuudutAlku,
       vuorossa: vuorossaAlku,
-      vuoroJaiValiin: false,
+      skipattujaVuoroja: 0,
+      vuoroSkipattiin: false,
       voittaja: null,
     };
 
@@ -299,7 +302,7 @@ class Peli extends React.Component {
         ruudut[i1][i2] = 1 + Math.abs(i1 - i2); // 1 ja 2 vuorotellen
       }
     }
-    // DEBUGGAUSTA VARTEN MUUTAMA PELITILANNE, POISTA
+    /* Debuggausta varten pelitilanteita
     const ruudut6x6v1 = [
       [1, 0, 0, 0, 0, 1],
       [2, 1, 1, 1, 1, 1],
@@ -308,8 +311,9 @@ class Peli extends React.Component {
       [2, 2, 2, 2, 2, 2],
       [2, 2, 2, 2, 3, 3],
     ];
-    return ruudut6x6v1;
-    //return ruudut;
+    return ruudut6x6v1; */
+
+    return ruudut;
   }
 
   annaSallitutSiirrot(pelaaja, ruudut) {
@@ -645,15 +649,23 @@ class Peli extends React.Component {
     }
 
     const uusiTila = this.annaUusiTila(rivi, sarake, pelaaja, this.state);
-    const eiMahdollisiaSiirtoja = uusiTila.sallitutSiirrot.length === 0;
-    const vapaitaRuutujaOnJaljella = 0 < uusiTila.vapaitaRuutuja;
-    const hypataanVuoronYli = eiMahdollisiaSiirtoja && vapaitaRuutujaOnJaljella;
-    uusiTila.vuoroJaiValiin = hypataanVuoronYli;
-    const korjattuTila = hypataanVuoronYli
-      ? this.annaUusiTila(rivi, sarake, uusiTila.vuorossa, uusiTila)
-      : uusiTila;
-    korjattuTila.vuoroJaiValiin = hypataanVuoronYli;
-    this.setState(korjattuTila);
+
+    let tuplaVuoronTila;
+    if (0 < uusiTila.skipattujaVuoroja) {
+      tuplaVuoronTila = this.annaUusiTila(
+        rivi,
+        sarake,
+        uusiTila.vuorossa,
+        uusiTila
+      );
+      tuplaVuoronTila.vuoroSkipattiin = true;
+    } else {
+      tuplaVuoronTila = uusiTila;
+      tuplaVuoronTila.vuoroSkipattiin = false;
+    }
+
+    tuplaVuoronTila.skipattujaVuoroja = 0;
+    this.setState(tuplaVuoronTila);
   }
 
   annaUusiTila(rivi, sarake, pelaaja, tila) {
@@ -668,25 +680,22 @@ class Peli extends React.Component {
       tila.sallitutSiirrot,
       ruudutNollattu
     );
-    // TODO FIXME jos vuoro jäi väliin, niin sen jälkeen pelaaja on aina sama.
-    // Missä voit muuttaa siten että ensimmäisen vuoron hyppäyksen jälkeen
-    // pelaaminen jatkuu vuorotellen?
-    const seuraavaPelaaja = tila.vuoroJaiValiin ? pelaaja : 1 + (pelaaja % 2);
+    const seuraavaPelaaja =
+      0 < tila.skipattujaVuoroja ? pelaaja : 1 + (pelaaja % 2);
     const sallitutSiirrotUusi = this.annaSallitutSiirrot(
       seuraavaPelaaja,
       ruudutKaannetty
     );
-    const vuoroJaaValiin = sallitutSiirrotUusi.length === 0;
-    const kaksiVuoroaJaiValiin = tila.vuoroJaiValiin && vuoroJaaValiin;
     const vapaitaRuutujaUusi = this.laskeVapaatRuudut(ruudutKaannetty);
-    const peliPaattyy = vapaitaRuutujaUusi === 0 || kaksiVuoroaJaiValiin;
+    const vapaitaRuutujaOnJaljella = 0 < vapaitaRuutujaUusi;
+    const eiMahdollisiaSiirtoja = sallitutSiirrotUusi.length === 0;
+    const vuoroSkipataan = eiMahdollisiaSiirtoja && vapaitaRuutujaOnJaljella;
+    const skipattujaVuorojaUusi = vuoroSkipataan ? ++tila.skipattujaVuoroja : 0;
 
-    const ruudutMerkitty = this.merkitseSallitutRuudut(
-      sallitutSiirrotUusi,
-      ruudutKaannetty
-    );
-    const lkm1Uusi = this.laskePelaajanNappulat(1, ruudutMerkitty);
-    const lkm2Uusi = this.laskePelaajanNappulat(2, ruudutMerkitty);
+    const peliPaattyy = vapaitaRuutujaUusi === 0 || skipattujaVuorojaUusi === 2;
+
+    const lkm1Uusi = this.laskePelaajanNappulat(1, ruudutKaannetty);
+    const lkm2Uusi = this.laskePelaajanNappulat(2, ruudutKaannetty);
     const voittaja = peliPaattyy
       ? this.laskeVoittaja(lkm1Uusi, lkm2Uusi)
       : null;
@@ -698,7 +707,13 @@ class Peli extends React.Component {
     const lkm2Korjattu =
       voittaja === 2 ? lkm2Uusi + vapaitaRuutujaUusi : lkm2Uusi;
 
+    const vuoroJaaValiin = eiMahdollisiaSiirtoja;
     const seuraavaPelaajaOikeasti = vuoroJaaValiin ? pelaaja : seuraavaPelaaja;
+
+    const ruudutMerkitty = this.merkitseSallitutRuudut(
+      sallitutSiirrotUusi,
+      ruudutKaannetty
+    );
 
     const uusiTila = {
       ruudut: ruudutMerkitty,
@@ -708,6 +723,7 @@ class Peli extends React.Component {
       vapaitaRuutuja: vapaitaRuutujaUusi,
       sallitutSiirrot: sallitutSiirrotUusi,
       voittaja: voittaja,
+      skipattujaVuoroja: skipattujaVuorojaUusi,
     };
     return uusiTila;
   }
@@ -754,7 +770,7 @@ class Peli extends React.Component {
           nimi2={this.props.nimi2}
           vuorossa={this.state.vuorossa}
           voittaja={this.state.voittaja}
-          vuoroJaiValiin={this.state.vuoroJaiValiin}
+          vuoroSkipattiin={this.state.vuoroSkipattiin}
         />
         <div id="div-lauta-container">
           <Lauta
@@ -923,17 +939,17 @@ class Selostusteksti extends React.Component {
     this.annaVoittajaTeksti = this.annaVoittajaTeksti.bind(this);
   }
 
-  annaSelostus(vuorossa, vuoroJaiValiin, voittaja) {
+  annaSelostus(vuorossa, vuoroSkipattiin, voittaja) {
     const selostus =
       voittaja === null
-        ? this.annaVuorossaTeksti(vuorossa, vuoroJaiValiin)
+        ? this.annaVuorossaTeksti(vuorossa, vuoroSkipattiin)
         : this.annaVoittajaTeksti(voittaja);
     return selostus;
   }
 
-  annaVuorossaTeksti(vuorossa, vuoroJaiValiin) {
+  annaVuorossaTeksti(vuorossa, vuoroSkipattiin) {
     const nimi = this.props['nimi' + vuorossa];
-    const teksti = vuoroJaiValiin
+    const teksti = vuoroSkipattiin
       ? 'Ei sallittuja siirtoja, ' + nimi + ' jatkaa'
       : 'Vuorossa: ' + nimi;
     return teksti;
@@ -951,11 +967,9 @@ class Selostusteksti extends React.Component {
   }
 
   render() {
-    // Jos peli ei ole päättynyt, niin näytetään kenen vuoro on seuraavaksi.
-    // Muuten ilmoitetaan voittaja.
     let selostus = this.annaSelostus(
       this.props.vuorossa,
-      this.props.vuoroJaiValiin,
+      this.props.vuoroSkipattiin,
       this.props.voittaja
     );
     return (
@@ -1038,7 +1052,7 @@ class Lauta extends React.Component {
         /* jshint ignore:start */
         const ruutu = (
           <Ruutu
-            key={'r' + i + +'s' + j}
+            key={'r' + i + 's' + j}
             rivi={i}
             sarake={j}
             koko={ruudunKoko}
