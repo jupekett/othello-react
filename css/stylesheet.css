@@ -138,8 +138,9 @@ td {
 
 #button-asetukset {
   position: absolute;
-  top: 2px;
-  left: 2px;
+  top: 5px;
+  left: 5px;
+  font-size: 1em;
 }
 
 #div-tietoalue {
@@ -158,10 +159,6 @@ td {
   font-size: 1.2em;
   font-weight: bold;
   text-align: center;
-}
-
-#ilmoitus {
-  margin: 0;
 }
 
 /* * * * Pelilauta, ruudut ja nappulat * * * * */
