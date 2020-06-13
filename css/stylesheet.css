@@ -1,7 +1,5 @@
 /** @format */
 
-/* TODO pisteiden korostaminen kun voittaja löytyy*/
-
 /* * * * * Yleiset säännöt * * * * * */
 
 html,
@@ -11,6 +9,11 @@ body,
   height: 100%;
   margin: 0;
   padding: 0;
+}
+
+button,
+#button-asetukset-submit {
+  padding: 0.5em;
 }
 
 p {
@@ -30,13 +33,6 @@ p {
   visibility: hidden;
 }
 
-#asetuslomake {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
 #div-pelialue {
   width: 100%;
 }
@@ -44,12 +40,55 @@ p {
 #div-sivu {
   width: 100%;
   height: 100%;
+  /* background-color: green; TODO valitse kiva*/
 }
 
 #h1-paaotsikko {
   margin: 0;
   font-size: 3em;
   text-align: center;
+  /* background-color: #43c043; */
+}
+
+/* * * * * Asetusnäkymä * * * * */
+
+#asetuslomake {
+  font-size: 1.25em;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background-color: #43c043;
+}
+
+.div-nimikentta,
+.div-slider {
+  margin: 0 0 1.25em 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+input {
+  font-size: 1em;
+}
+
+.input-text {
+  padding: 0.25em;
+}
+
+label {
+  margin: 0 0 0.5em 0;
+  font-size: 1.25em;
+  /* background-color: white;
+  box-shadow: 0 0 5px 5px white; */
+}
+
+#p-slider {
+  margin: 0 0 0.25em 0;
+  padding: 0.25em;
+  font-size: 1.25em;
+  background-color: white;
 }
 
 /* * * * * Pelaajien tietojen alue * * * *  */
@@ -81,7 +120,7 @@ td {
   display: flex;
   font-size: 1.25em;
   flex-direction: column;
-  overflow-wrap: anywhere;
+  word-break: break-all;
 }
 
 .div-pelaajan-tiedot1 {
@@ -95,6 +134,12 @@ td {
 .div-pelaajan-tiedot1,
 .div-pelaajan-tiedot2 > p {
   text-align: center;
+}
+
+#button-asetukset {
+  position: absolute;
+  top: 2px;
+  left: 2px;
 }
 
 #div-tietoalue {
