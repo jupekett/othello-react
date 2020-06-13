@@ -42,10 +42,13 @@
  *          Pitäisi lisäksi antaa tuki touch-komennoille, mutta alkaa tuntua
  *          jo liian suurelta hommalta tähän pistemäärään nähden.
  */
+
+/**
+ * Othello-sivun pääkomponentti.
+ */
 class App extends React.Component {
   constructor(props) {
     super(props);
-
     this.state = {
       nakyma: 'peli',
       nimi1: 'Asko',
@@ -54,8 +57,7 @@ class App extends React.Component {
       ruudunKoko: 0, // pikseliä, asetetaan mounttaamisen jälkeen
       ikkunanLeveys: 0, // pikseliä, asetetaan mounttaamisen jälkeen
     };
-
-    this.kasitteleClickAsetuksiin = this.kasitteleClickAsetuksiin.bind(this);
+    this.kasitteleAsetuksiinClick = this.kasitteleAsetuksiinClick.bind(this);
     this.kasitteleNimenBlur = this.kasitteleNimenBlur.bind(this);
     this.kasitteleLomakeChange = this.kasitteleLomakeChange.bind(this);
     this.kasitteleResize = this.kasitteleResize.bind(this);
@@ -71,6 +73,10 @@ class App extends React.Component {
     window.removeEventListener('resize', this.kasitteleResize);
   }
 
+  /**
+   * Palauttaa pelissä käytettävän pelilaudan ruudun koon pikseleissä.
+   * @returns {number}
+   */
   annaRuudunKoko() {
     const ikkunanLeveys = this.annaIkkunanLeveys();
     const ikkunanKorkeus = this.annaIkkunanKorkeus();
@@ -90,6 +96,10 @@ class App extends React.Component {
     return Math.floor(ruudunKoko);
   }
 
+  /**
+   * Palauttaa ikkunan leveyden pikseleissä.
+   * @returns {number}
+   */
   annaIkkunanLeveys() {
     return (
       window.innerWidth ||
@@ -98,6 +108,10 @@ class App extends React.Component {
     );
   }
 
+  /**
+   * Palauttaa ikkunan korkeuden pikseleissä.
+   * @returns {number}
+   */
   annaIkkunanKorkeus() {
     return (
       window.innerHeight ||
@@ -106,10 +120,19 @@ class App extends React.Component {
     );
   }
 
-  kasitteleClickAsetuksiin(event) {
+  /**
+   * Vaihtaa pelin näkymäksi 'asetukset'.
+   * @param {Object} event - Buttonin klikkaustapahtuma.
+   */
+  kasitteleAsetuksiinClick(event) {
     this.setState({ nakyma: 'asetukset' });
   }
 
+  /**
+   * Tarkistaa nimen tekstikentän syötteen ja asettaa tarvittaessa
+   * virheilmoitukset.
+   * @param {Object} event - Asetuslomakkeen tekstikentän blur-tapahtuma.
+   */
   kasitteleNimenBlur(event) {
     const input = event.target;
 
@@ -122,6 +145,10 @@ class App extends React.Component {
     }
   }
 
+  /**
+   * Asettaa asetukset-sivun lomakkeen muutokset tilaan.
+   * @param {Object} event - Asetuslomakkeen inputin change-tapahtuma.
+   */
   kasitteleLomakeChange(event) {
     const input = event.target;
     const sanitointiRegex = /[`"'\[\]\\\/]/;
@@ -143,6 +170,9 @@ class App extends React.Component {
     }
   }
 
+  /**
+   * Päivittää tilaan peliruudun koon ja selainikkunan leveyden.
+   */
   kasitteleResize() {
     const ruudunKoko = this.annaRuudunKoko();
     const ikkunanLeveys = this.annaIkkunanLeveys();
@@ -152,6 +182,10 @@ class App extends React.Component {
     });
   }
 
+  /**
+   * Asettaa tilaan pelaajien nimet ja peliruudun koon.
+   * @param {Object} event - Asetussivun lomakkeen submit-tapahtuma.
+   */
   kasitteleSubmit(event) {
     event.preventDefault();
     const ruudunKoko = this.annaRuudunKoko();
@@ -189,7 +223,7 @@ class App extends React.Component {
       <div id="div-sivu">
         <Otsikkorivi
           nakyma={this.state.nakyma}
-          onClick={this.kasitteleClickAsetuksiin}
+          onClick={this.kasitteleAsetuksiinClick}
         />
         {nakyma}
       </div>
@@ -198,14 +232,20 @@ class App extends React.Component {
   }
 }
 
+/**
+ * Komponentti otsikkoriville.
+ */
 class Otsikkorivi extends React.Component {
   constructor(props) {
     super(props);
-
-    this.kasitteleClick = this.kasitteleClick.bind(this);
+    this.kasitteleAsetuksiinClick = this.kasitteleAsetuksiinClick.bind(this);
   }
 
-  kasitteleClick(event) {
+  /**
+   * Käsittelee 'Asetuksiin'-buttonin click-tapahtuman.
+   * @param {Object} event
+   */
+  kasitteleAsetuksiinClick(event) {
     this.props.onClick(event);
   }
 
@@ -216,7 +256,7 @@ class Otsikkorivi extends React.Component {
         <button
           id="button-asetukset"
           className={this.props.nakyma === 'asetukset' ? 'piilotettu' : ''}
-          onClick={this.kasitteleClick}
+          onClick={this.kasitteleAsetuksiinClick}
         >
           Asetuksiin
         </button>
@@ -228,6 +268,9 @@ class Otsikkorivi extends React.Component {
   }
 }
 
+/**
+ * Asetussivun komponentti.
+ */
 class Asetukset extends React.Component {
   constructor(props) {
     super(props);
@@ -236,14 +279,26 @@ class Asetukset extends React.Component {
     this.kasitteleSubmit = this.kasitteleSubmit.bind(this);
   }
 
+  /**
+   * Käsittelee nimikentän blur-tapahtuman.
+   * @param {Object} event
+   */
   kasitteleBlur(event) {
     this.props.onBlur(event);
   }
 
+  /**
+   * Käsittelee lomakkeen kenttien change-tapahtuman.
+   * @param {Object} event
+   */
   kasitteleChange(event) {
     this.props.onChange(event);
   }
 
+  /**
+   * Käsittelee lomakkeen submit-tapahtuman.
+   * @param {Object} event
+   */
   kasitteleSubmit(event) {
     this.props.onSubmit(event);
   }
@@ -271,7 +326,6 @@ class Asetukset extends React.Component {
           arvo={this.props.laudanKoko}
           onChange={this.kasitteleChange}
         />
-
         <input
           id="button-asetukset-submit"
           type="submit"
@@ -284,18 +338,28 @@ class Asetukset extends React.Component {
   }
 }
 
+/**
+ * Asetussivun nimikentän komponentti.
+ */
 class Nimikentta extends React.Component {
   constructor(props) {
     super(props);
-
     this.kasitteleBlur = this.kasitteleBlur.bind(this);
     this.kasitteleChange = this.kasitteleChange.bind(this);
   }
 
+  /**
+   * Käsittelee tekstikentän blur-tapahtuman.
+   * @param {Object} event
+   */
   kasitteleBlur(event) {
     this.props.onBlur(event);
   }
 
+  /**
+   * Käsittelee tekstikentän change-tapahtuman.
+   * @param {Object} event
+   */
   kasitteleChange(event) {
     this.props.onChange(event);
   }
@@ -315,7 +379,6 @@ class Nimikentta extends React.Component {
           className="input-text"
           id={'nimi' + this.props.pelaaja}
           value={this.props.arvo}
-          // placeholder="Pinja"
           required
           onBlur={this.kasitteleBlur}
           onChange={this.kasitteleChange}
@@ -326,13 +389,19 @@ class Nimikentta extends React.Component {
   }
 }
 
+/**
+ * Komponentti asetussivun laudan koon valitsemiseen sliderilla.
+ */
 class LaudanKokoSlider extends React.Component {
   constructor(props) {
     super(props);
-
     this.kasitteleChange = this.kasitteleChange.bind(this);
   }
 
+  /**
+   * Käsittelee range-inputin change-tapahtuman.
+   * @param {Object} event
+   */
   kasitteleChange(event) {
     this.props.onChange(event);
   }
@@ -358,6 +427,9 @@ class LaudanKokoSlider extends React.Component {
   }
 }
 
+/**
+ * Komponentti Othello-pelille.
+ */
 class Peli extends React.Component {
   constructor(props) {
     super(props);
@@ -387,19 +459,30 @@ class Peli extends React.Component {
 
     this.kasitteleDrop = this.kasitteleDrop.bind(this);
     this.kaannaVallatutNappulat = this.kaannaVallatutNappulat.bind(this);
-
     this.merkitseSallitutRuudut = this.merkitseSallitutRuudut.bind(this);
     this.nollaaSallitutRuudut = this.nollaaSallitutRuudut.bind(this);
-
     this.annaSallitutSiirrot = this.annaSallitutSiirrot.bind(this);
     this.annaKaikkienRivienSiirrot = this.annaKaikkienRivienSiirrot.bind(this);
     this.annaKaikkienSarakkeidenSiirrot = this.annaKaikkienSarakkeidenSiirrot.bind(
       this
     );
-
     this.laskeVoittaja = this.laskeVoittaja.bind(this);
   }
 
+  /**
+   * Pelilaudan tilanne jollain ajanhetkellä. Ruutujen mahdolliset numerot:
+   *  - 0: tyhjä ruutu
+   *  - 1: ruudussa on musta nappula
+   *  - 2: ruudussa on valkoinen nappula
+   *  - 3: ruutuun on luvallista tehdä siirto
+   * @typedef {Array<Array<number>>} Ruudut
+   */
+
+  /**
+   * Palauttaa Othello-pelin aloitusasetelman.
+   * @param {number} laudanKoko - Laudan sivun pituus ruutujen lukumääränä.
+   * @returns {Ruudut}
+   */
   annaAloitusAsetelma(laudanKoko) {
     const ruudut = [];
     for (let i = 0; i < laudanKoko; i++) {
@@ -413,7 +496,7 @@ class Peli extends React.Component {
       }
     }
     /* Debuggausta varten pelitilanteita */
-    const ruudut6x6v1 = [
+    /* const ruudut6x6v1 = [
       [1, 0, 0, 0, 0, 1],
       [2, 1, 1, 1, 1, 1],
       [2, 1, 1, 1, 1, 2],
@@ -421,11 +504,34 @@ class Peli extends React.Component {
       [2, 2, 2, 2, 2, 2],
       [2, 2, 2, 2, 3, 3],
     ];
-    return ruudut6x6v1;
+    return ruudut6x6v1; */
 
-    // return ruudut;
+    return ruudut;
   }
 
+  /**
+   * Siirron seurauksena käännettävän nappulan sijainti pelilaudalla.
+   * @typedef {Object} Kaannettava
+   * @property {number} i - Nappulan rivi pelilaudalla.
+   * @property {number} j - Nappulan sarake pelilaudalla.
+   */
+
+  /**
+   * Pelaajan siirto: mihin ruutuun siirto kohdistuu, ja mistä ruuduista
+   * vastustajan nappeja käännettäisiin.
+   * @typedef {Object} Siirto
+   * @property {number} rivi - Siirron rivi pelilaudalla.
+   * @property {number} sarake - Siirron sarake pelilaudalla.
+   * @property {Array<Kaannettava>} kaannettavat - Lista siirron seurauksena
+   * käännettävistä vastustajan nappuloista.
+   */
+
+  /**
+   * Palauttaa sääntöjen mukaiset pelaajalle mahdolliset siirrot.
+   * @param {number} pelaaja - 1: mustat, 2: valkoiset.
+   * @param {Ruudut} ruudut
+   * @returns {Array<Siirto>} Pelaajan mahdolliset siirrot.
+   */
   annaSallitutSiirrot(pelaaja, ruudut) {
     const tyhja = 0;
     const vastus = pelaaja === 1 ? 2 : 1;
@@ -440,36 +546,39 @@ class Peli extends React.Component {
     regexpit.push(new RegExp(regexStr2, 'g'));
 
     const sallitutSiirrot = [];
-
     const riviSiirrot = this.annaKaikkienRivienSiirrot(ruudut, regexpit);
     for (let siirto of riviSiirrot) {
       sallitutSiirrot.push(siirto);
     }
-
     const sarakeSiirrot = this.annaKaikkienSarakkeidenSiirrot(ruudut, regexpit);
     for (let siirto of sarakeSiirrot) {
       sallitutSiirrot.push(siirto);
     }
-
-    const vasenDiagonaaliSiirrot = this.annaVasentenDiagonaalienSiirrot(
+    const vasenDiagonaaliSiirrot = this.annaLaskevienDiagonaalienSiirrot(
       ruudut,
       regexpit
     );
     for (let siirto of vasenDiagonaaliSiirrot) {
       sallitutSiirrot.push(siirto);
     }
-
-    const oikeaDiagonaaliSiirrot = this.annaOikeidenDiagonaalienSiirrot(
+    const oikeaDiagonaaliSiirrot = this.annaNousevienDiagonaalienSiirrot(
       ruudut,
       regexpit
     );
     for (let siirto of oikeaDiagonaaliSiirrot) {
       sallitutSiirrot.push(siirto);
     }
-
     return sallitutSiirrot;
   }
 
+  /**
+   * Laskee ja palauttaa säännöllisiä lausekkeita vastaavat siirrot
+   * pelilaudan horisontaalisilta riveiltä.
+   * @param {Ruudut} ruudut
+   * @param {Array<RegExp>} regexpit - Säännölliset lausekkeet kahdelle
+   * erilaiselle mahdolliselle siirrolle.
+   * @returns {Array<Siirto>}
+   */
   annaKaikkienRivienSiirrot(ruudut, regexpit) {
     const siirrot = [];
     for (let i = 0; i < ruudut.length; i++) {
@@ -484,6 +593,15 @@ class Peli extends React.Component {
     return siirrot;
   }
 
+  /**
+   * Palauttaa säännöllistä lauseketta vastaavat siirrot riviltä.
+   * Toimii identtisesti kokonaislukutaulukoille, jotka kuvastavat
+   * vaikkapa saraketta tai diagonaalista riviä.
+   * @param {Array<number>} rivi - Tarkistettava pelilaudan rivi.
+   * @param {number} i - Rivin indeksi pelilaudalla.
+   * @param {RegExp} regex - Siirtotyypin säännöllinen lauseke.
+   * @returns {Array<Siirto>}
+   */
   annaRivinSiirrot(rivi, i, regex) {
     const riviStr = rivi.reduce((mjono, alkio) => mjono + alkio, '');
     const siirrot = [];
@@ -508,6 +626,14 @@ class Peli extends React.Component {
     return siirrot;
   }
 
+  /**
+   * Palauttaa säännöllisiä lausekkeita vastaavat siirrot
+   * pelilaudan vertikaalisilta sarakkeilta.
+   * @param {Ruudut} ruudut
+   * @param {Array<RegExp>} regexpit - Säännölliset lausekkeet kahdelle
+   * erilaiselle mahdolliselle siirrolle.
+   * @returns {Array<Siirto>}
+   */
   annaKaikkienSarakkeidenSiirrot(ruudut, regexpit) {
     const siirrot = [];
     for (let j = 0; j < ruudut.length; j++) {
@@ -523,6 +649,12 @@ class Peli extends React.Component {
     return siirrot;
   }
 
+  /**
+   * Palauttaa sarakkeen kaksiulotteisesta matriisista.
+   * @param {number} j - Sarakkeen indeksi matriisissa.
+   * @param {Array<Array<any>>} matriisi
+   * @returns {Array<any>}
+   */
   annaSarakeMatriisista(j, matriisi) {
     const sarake = [];
     for (let i = 0; i < matriisi.length; i++) {
@@ -531,6 +663,12 @@ class Peli extends React.Component {
     return sarake;
   }
 
+  /**
+   * Vaihtaa siirron rivin ja sarakkeen arvot päikseen ja siirrossa
+   * käännettävien nappuloiden rivien ja sarakkeiden arvot päikseen.
+   * @param {Siirto} siirto
+   * @returns {Siirto}
+   */
   vaihdaSiirronIndeksit(siirto) {
     const kaannettavatUusi = [];
     for (let kaanto of siirto.kaannettavat) {
@@ -548,16 +686,24 @@ class Peli extends React.Component {
     return siirtoUusi;
   }
 
-  annaVasentenDiagonaalienSiirrot(ruudut, regexpit) {
+  /**
+   * Laskee ja palauttaa mahdolliset sääntöjen mukaiset siirrot
+   * pelilaudan "vasemmalta oikealle laskevista" diagonaaleista.
+   * @param {Ruudut} ruudut
+   * @param {Array<RegExp>} regexpit - Säännölliset lausekkeet kahdelle
+   * erilaiselle luvalliselle siirrolle.
+   * @returns {Array<Siirto>}
+   */
+  annaLaskevienDiagonaalienSiirrot(ruudut, regexpit) {
     const siirrot = [];
-    const diagonaalit = this.annaVasenDiagonaalit(ruudut);
+    const diagonaalit = this.annaLaskevatDiagonaalit(ruudut);
     const lkm = diagonaalit.length;
     for (let k = 0; k < diagonaalit.length; k++) {
       const diag = diagonaalit[k];
       for (let re of regexpit) {
         const diagSiirrot = this.annaRivinSiirrot(diag, k, re);
         for (let siirto of diagSiirrot) {
-          siirto = this.muunnaVasenDiagonaalinIndeksit(siirto, k, lkm);
+          siirto = this.muunnaLaskevanDiagonaalinIndeksit(siirto, k, lkm);
           siirrot.push(siirto);
         }
       }
@@ -565,7 +711,15 @@ class Peli extends React.Component {
     return siirrot;
   }
 
-  annaVasenDiagonaalit(ruudut) {
+  /**
+   * Palauttaa pelilaudan "vasemmalta oikealle laskevat" diagonaalit.
+   * Nurkissa [0,pituus-1] ja [0,pituus-1] ei voi olla siirtoa -->
+   * jätetään 2 indeksin väli. Aloitetaan siis vasemmasta ylänurkasta:
+   * Ensin siitä alaspäin, sitten siitä oikealle.
+   * @param {Ruudut} ruudut
+   * @returns {Array<Array<number>>} Lista diagonaalisista riveistä.
+   */
+  annaLaskevatDiagonaalit(ruudut) {
     const diagonaalit = [];
     const pituus = ruudut.length;
     // Nurkissa ei voi olla siirtoa --> sekä i että j käydään vain -2 asti.
@@ -588,10 +742,20 @@ class Peli extends React.Component {
     return diagonaalit;
   }
 
-  // Diagonaalin indeksistä voi päätellä sen sijainnin laudalla:
-  // ensin kerättiin diagonaalit keskiviivasta alaspäin (rivejä pitkin), sitten
-  // keskiviivasta oikealle (sarakkeita pitkin).
-  muunnaVasenDiagonaalinIndeksit(siirto, k, lkm) {
+  /**
+   * Muuntaa "vasemmalta oikealle laskevan" diagonaalin mukaisesti tapahtuvan
+   * siirron ja siirrossa käännettävien nappuloiden rivien ja sarakkeiden
+   * indeksit takaisin pelilaudan i-j-koordinaatteihin.
+   * Diagonaalin indeksistä voi päätellä sen sijainnin laudalla:
+   * ensin kerättiin diagonaalit keskiviivasta alaspäin (rivejä pitkin), sitten
+   * keskiviivasta oikealle (sarakkeita pitkin).
+   * @param {Siirto} siirto
+   * @param {number} k - Diagonaalin indeksi laskevien diagonaalien taulukossa.
+   * @param {number} lkm - Diagonaalirivien lukumäärä.
+   * @returns {Siirto} Siirto, jonka indeksit ja sarakkeet ovat nyt luettavissa
+   * suoraan pelilaudan i-j-koordinaatteina.
+   */
+  muunnaLaskevanDiagonaalinIndeksit(siirto, k, lkm) {
     let iOffset = 0;
     let jOffset = 0;
     const puolivali = lkm / 2;
@@ -616,16 +780,24 @@ class Peli extends React.Component {
     return siirtoUusi;
   }
 
-  annaOikeidenDiagonaalienSiirrot(ruudut, regexpit) {
+  /**
+   * Laskee ja palauttaa mahdolliset sääntöjen mukaiset siirrot
+   * pelilaudan "vasemmalta oikealle nousevista" diagonaaleista.
+   * @param {Ruudut} ruudut
+   * @param {Array<RegExp>} regexpit - Säännölliset lausekkeet kahdelle
+   * erilaiselle luvalliselle siirrolle.
+   * @returns {Array<Siirto>}
+   */
+  annaNousevienDiagonaalienSiirrot(ruudut, regexpit) {
     const siirrot = [];
-    const diagonaalit = this.annaOikeaDiagonaalit(ruudut);
+    const diagonaalit = this.annaNousevatDiagonaalit(ruudut);
     const lkm = diagonaalit.length;
     for (let k = 0; k < diagonaalit.length; k++) {
       const diag = diagonaalit[k];
       for (let re of regexpit) {
         const diagSiirrot = this.annaRivinSiirrot(diag, k, re);
         for (let siirto of diagSiirrot) {
-          siirto = this.muunnaOikeaDiagonaalinIndeksit(
+          siirto = this.muunnaNousevanDiagonaalinIndeksit(
             siirto,
             k,
             lkm,
@@ -638,13 +810,17 @@ class Peli extends React.Component {
     return siirrot;
   }
 
-  // Nurkissa (pituus-1,0) ja (0,pituus-1) ei voi olla siirtoa -->
-  // jätetään 2 indeksin väli.
-  // Aloitetaan siis vasemmasta alanurkasta: Ensin siitä ylöspäin, sitten siitä oikealle.
-  annaOikeaDiagonaalit(ruudut) {
+  /**
+   * Palauttaa pelilaudan "vasemmalta oikealle nousevat" diagonaalit.
+   * Nurkissa [pituus-1,0] ja [0,pituus-1] ei voi olla siirtoa -->
+   * jätetään 2 indeksin väli. Aloitetaan siis vasemmasta alanurkasta:
+   * Ensin siitä ylöspäin, sitten siitä oikealle.
+   * @param {Ruudut} ruudut
+   * @returns {Array<Array<number>>} Lista diagonaalisista riveistä.
+   */
+  annaNousevatDiagonaalit(ruudut) {
     const diagonaalit = [];
     const pituus = ruudut.length;
-
     // Ensin kerätään diagonaalit rivien mukaan.
     for (let i = pituus - 1; 1 < i; i--) {
       const diag = [];
@@ -664,9 +840,20 @@ class Peli extends React.Component {
     return diagonaalit;
   }
 
-  // Ensin kerättiin diagonaalit nurkasta (pituus-1,0) ylöspäin (rivejä pitkin),
-  // sitten samasta nurkasta oikealle (sarakkeita pitkin).
-  muunnaOikeaDiagonaalinIndeksit(siirto, k, lkm, laudanPituus) {
+  /**
+   * Muuntaa "vasemmalta oikealle nousevan" diagonaalin mukaisesti tapahtuvan
+   * siirron ja siirrossa käännettävien nappuloiden rivien ja sarakkeiden
+   * indeksit takaisin pelilaudan i-j-koordinaatteihin.
+   * Diagonaalin indeksistä voi päätellä sen sijainnin laudalla:
+   * Ensin kerättiin diagonaalit nurkasta [pituus-1,0] ylöspäin eli rivejä
+   * pitkin, sitten samasta nurkasta oikealle eli sarakkeita pitkin.
+   * @param {Siirto} siirto
+   * @param {number} k - Diagonaalin indeksi nousevien diagonaalien taulukossa.
+   * @param {number} lkm - Diagonaalirivien lukumäärä.
+   * @returns {Siirto} Siirto, jonka indeksit ja sarakkeet ovat nyt luettavissa
+   * suoraan pelilaudan i-j-koordinaatteina.
+   */
+  muunnaNousevanDiagonaalinIndeksit(siirto, k, lkm, laudanPituus) {
     let iOffset = laudanPituus - 1 - 2 * k;
     let jOffset = 0;
     const puolivali = lkm / 2;
@@ -691,6 +878,12 @@ class Peli extends React.Component {
     return siirtoUusi;
   }
 
+  /**
+   * Merkitsee pelilaudalle sallittujen siirtojen ruudut.
+   * @param {Array<Siirto>} sallitutSiirrot
+   * @param {Ruudut} ruudut
+   * @returns {Ruudut} Pelilauta, johon on merkitty sallitut siirrot.
+   */
   merkitseSallitutRuudut(sallitutSiirrot, ruudut) {
     const ruudutUudet = this.kopioiMatriisi(ruudut);
 
@@ -701,6 +894,11 @@ class Peli extends React.Component {
     return ruudutUudet;
   }
 
+  /**
+   * Muuttaa pelilaudan sallittujen siirtojen ruudut tyhjiksi ruuduiksi.
+   * @param {Ruudut} ruudut
+   * @returns {ruudut} Pelilauta, jossa sallitut ruudut on muutettu tyhjiksi.
+   */
   nollaaSallitutRuudut(ruudut) {
     const ruudutUusi = this.kopioiMatriisi(ruudut);
     const sallittu = 3;
@@ -714,6 +912,12 @@ class Peli extends React.Component {
     return ruudutUusi;
   }
 
+  /**
+   * Palauttaa pelaajan pelilaudalla olevien nappuloiden lukumäärän.
+   * @param {number} pelaaja - 1: mustat, 2: valkoiset.
+   * @param {Ruudut} ruudut
+   * @returns {number}
+   */
   laskePelaajanNappulat(pelaaja, ruudut) {
     let lkm = 0;
     for (let rivi of ruudut) {
@@ -726,6 +930,11 @@ class Peli extends React.Component {
     return lkm;
   }
 
+  /**
+   * Palauttaa vapaiden ruutujen lukumäärän pelilaudalla.
+   * @param {Ruudut} ruudut
+   * @returns {number}
+   */
   laskeVapaatRuudut(ruudut) {
     let lkm = 0;
     for (let rivi of ruudut) {
@@ -738,14 +947,25 @@ class Peli extends React.Component {
     return lkm;
   }
 
-  kopioiMatriisi(ruudut) {
-    const ruudutUusi = [];
-    for (let rivi of ruudut) {
-      ruudutUusi.push(Array.from(rivi));
+  /**
+   * Palauttaa kopion kaksiulotteisesta (primitiivi)matriisista.
+   * @param {Array<Array<any>>} matriisi
+   */
+  kopioiMatriisi(matriisi) {
+    const uusiMatriisi = [];
+    for (let rivi of matriisi) {
+      uusiMatriisi.push(Array.from(rivi));
     }
-    return ruudutUusi;
+    return uusiMatriisi;
   }
 
+  /**
+   * Päivittään pelin tilan kun pelilaudan sallittuun ruutuun pudotetaan
+   * pelaajan siirron nappula.
+   * @param {Object} event - Pelaajan nappulan drop-tapahtuma pelilaudan ruutuun.
+   * @param {number} rivi - Kohderuudun rivi pelilaudalla.
+   * @param {number} sarake - Kohderuudun sarake pelilaudalla.
+   */
   kasitteleDrop(event, rivi, sarake) {
     const ruudut = this.state.ruudut;
     const merkinta = ruudut[rivi][sarake];
@@ -757,27 +977,41 @@ class Peli extends React.Component {
     if (pelaaja !== 1 && pelaaja !== 2) {
       return; // tapahtui virheellinen drop, esimerkiksi tekstiä.
     }
-
     const uusiTila = this.annaUusiTila(rivi, sarake, pelaaja, this.state);
-
     let tuplaVuoronTila;
     if (0 < uusiTila.skipattujaVuoroja) {
-      tuplaVuoronTila = this.annaUusiTila(
-        rivi,
-        sarake,
-        pelaaja, //uusiTila.vuorossa,
-        uusiTila
-      );
+      tuplaVuoronTila = this.annaUusiTila(rivi, sarake, pelaaja, uusiTila);
       tuplaVuoronTila.vuoroSkipattiin = true;
     } else {
       tuplaVuoronTila = uusiTila;
       tuplaVuoronTila.vuoroSkipattiin = false;
     }
-
     tuplaVuoronTila.skipattujaVuoroja = 0;
     this.setState(tuplaVuoronTila);
   }
 
+  /**
+   * @typedef {Object} Tila
+   * @property {Ruudut} ruudut - Pelilauta kun mahdolliset siirrot on merkitty.
+   * @property {number} vuorossa - 1: mustat, 2: valkoiset.
+   * @property {number} lkm1 - Mustien nappuloiden lukumäärä laudalla.
+   * @property {number} lkm2 - Valkoisten nappuloiden lukumäärä laudalla.
+   * @property {number} vapaitaRuutuja - Tyhjien ruutujen lukumäärä laudalla.
+   * @property {Array<Siirto>} sallitutSiirrot - Seuraavan vuoron sallitut
+   * siirrot.
+   * @property {?number} voittaja - Kumpi pelaaja on voittanut, vai kumpikaan.
+   * @property {number} skipattujaVuoroja - Montako vuoroa on jätetty peräkkäin
+   * väliin.
+   */
+
+  /**
+   * Palauttaa pelin uuden tilan, kun siirto tehdään.
+   * @param {number} rivi - Laudan rivi, johon tehtiin siirto.
+   * @param {number} sarake - Laudan sarake, johon tehtiin siirto.
+   * @param {number} pelaaja - 1: mustat, 2: valkoiset.
+   * @param {Tila} tila - Pelin tila ennen siirtoa.
+   * @returns {Tila} Pelin tila siirron jälkeen.
+   */
   annaUusiTila(rivi, sarake, pelaaja, tila) {
     const ruudutKopio = this.kopioiMatriisi(tila.ruudut);
     let ruudutNollattu = this.nollaaSallitutRuudut(ruudutKopio);
@@ -803,13 +1037,11 @@ class Peli extends React.Component {
     const skipattujaVuorojaUusi = vuoroSkipataan ? ++tila.skipattujaVuoroja : 0;
 
     const peliPaattyy = vapaitaRuutujaUusi === 0 || skipattujaVuorojaUusi === 2;
-
     const lkm1Uusi = this.laskePelaajanNappulat(1, ruudutKaannetty);
     const lkm2Uusi = this.laskePelaajanNappulat(2, ruudutKaannetty);
     const voittaja = peliPaattyy
       ? this.laskeVoittaja(lkm1Uusi, lkm2Uusi)
       : null;
-
     // Erikoistapaus: jos peli päättyy ennen kuin lauta on täynnä, niin
     // voittavan pelaajan pisteisiin lisätään tyhjien ruutujen lkm.
     const lkm1Korjattu =
@@ -824,7 +1056,6 @@ class Peli extends React.Component {
       sallitutSiirrotUusi,
       ruudutKaannetty
     );
-
     const uusiTila = {
       ruudut: ruudutMerkitty,
       vuorossa: seuraavaPelaajaOikeasti,
@@ -838,6 +1069,16 @@ class Peli extends React.Component {
     return uusiTila;
   }
 
+  /**
+   * Palauttaa pelilaudan tilanteen, kun sallittuun ruutuun tehdyn siirron
+   * käännettävät vastustajan nappulat on käännetty.
+   * @param {number} rivi - Pelilaudan rivi, johon siirto tehtiin.
+   * @param {number} sarake - Pelilaudan sarake, johon siirto tehtiin.
+   * @param {number} pelaaja - 1: mustat, 2: valkoiset.
+   * @param {Array<Siirto>} sallitutSiirrot - Lista sallituista siirroista
+   * @param {Ruudut} ruudut
+   * @returns {Ruudut} Pelilauta, kun siirron valtaamat nappulat on käännetty.
+   */
   kaannaVallatutNappulat(rivi, sarake, pelaaja, sallitutSiirrot, ruudut) {
     const siirrot = sallitutSiirrot.filter(
       (siirto) => siirto.rivi === rivi && siirto.sarake === sarake
@@ -851,6 +1092,14 @@ class Peli extends React.Component {
     return ruudutUusi;
   }
 
+  /**
+   * Laskee kumpi pelaaja voitti, vai tuliko tasapeli:
+   *    - 0: tuli tasapeli
+   *    - 1: mustilla pelaava voitti
+   *    - 2: valkoisilla pelaava voitti
+   * @param {number} lkm1 - Mustien nappuloiden lukumäärä pelilaudalla.
+   * @param {number} lkm2 - Valkoisten nappuloiden lukumäärä pelilaudalla.
+   */
   laskeVoittaja(lkm1, lkm2) {
     if (lkm1 < lkm2) {
       return 2;
@@ -865,7 +1114,7 @@ class Peli extends React.Component {
     /* jshint ignore:start */
     return (
       <div id="div-pelialue">
-        <PelaajienTiedot
+        <Tietoalue
           nimi1={this.props.nimi1}
           nimi2={this.props.nimi2}
           lkm1={this.state.lkm1}
@@ -897,12 +1146,15 @@ class Peli extends React.Component {
   }
 }
 
-class PelaajienTiedot extends React.Component {
+/**
+ * Komponentti pelaajien tiedoille ja raahausnappuloille.
+ */
+class Tietoalue extends React.Component {
   render() {
     return (
       /* jshint ignore:start */
       <div id="div-tietoalue">
-        <PelaajanTiedot
+        <PelaajanRaahausnappula
           nimi={this.props.nimi1}
           pelaaja="1"
           vuorossa={this.props.vuorossa}
@@ -918,7 +1170,7 @@ class PelaajienTiedot extends React.Component {
           pisteet2={this.props.lkm2}
           voittaja={this.props.voittaja}
         />
-        <PelaajanTiedot
+        <PelaajanRaahausnappula
           nimi={this.props.nimi2}
           pelaaja="2"
           vuorossa={this.props.vuorossa}
@@ -933,7 +1185,11 @@ class PelaajienTiedot extends React.Component {
   }
 }
 
-function PelaajanTiedot(props) {
+/**
+ * Komponentti pelaajan nimelle ja raahausnappulalle.
+ * @param {Object} props
+ */
+function PelaajanRaahausnappula(props) {
   /* jshint ignore:start */
   const onPelaajanVuoro = props.pelaaja == props.vuorossa;
   const peliPaattyi = props.voittaja != null;
@@ -955,6 +1211,10 @@ function PelaajanTiedot(props) {
   /* jshint ignore:end */
 }
 
+/**
+ * Komponentti pelin pistenäytölle.
+ * @param {Object} props
+ */
 function Pistenaytto(props) {
   const korostus1 = props.voittaja === 1 ? 'korostettu' : '';
   const korostus2 = props.voittaja === 2 ? 'korostettu' : '';
@@ -983,13 +1243,19 @@ function Pistenaytto(props) {
   );
 }
 
+/**
+ * Komponentti raahattavalle pelaajan nappulalle.
+ */
 class NappulaDrag extends React.Component {
   constructor(props) {
     super(props);
-
     this.kasitteleDragStart = this.kasitteleDragStart.bind(this);
   }
 
+  /**
+   * Käsittelee pelaajan nappulan dragstart-tapahtuman.
+   * @param {Object} event
+   */
   kasitteleDragStart(event) {
     event.dataTransfer.setData('pelaaja', this.props.pelaaja);
     event.dataTransfer.effectAllowed = 'all';
@@ -1011,6 +1277,10 @@ class NappulaDrag extends React.Component {
   }
 }
 
+/**
+ * Komponentti nappulalle.
+ * @param {Object} props
+ */
 function Nappula(props) {
   const ruudunKoko = parseInt(props.ruudunKoko);
   let luokka;
@@ -1040,15 +1310,24 @@ function Nappula(props) {
   );
 }
 
+/**
+ * Komponentti peliä selostavalle tekstille.
+ */
 class Selostusteksti extends React.Component {
   constructor(props) {
     super(props);
-
     this.annaSelostus = this.annaSelostus.bind(this);
     this.annaVuorossaTeksti = this.annaVuorossaTeksti.bind(this);
     this.annaVoittajaTeksti = this.annaVoittajaTeksti.bind(this);
   }
 
+  /**
+   * Palauttaa pelin tilannetta koskevan selostustekstin.
+   * @param {number} vuorossa - 1: mustat, 2: valkoiset.
+   * @param {boolean} vuoroSkipattiin - Jätettiinkö äsken yksi vuoro väliin.
+   * @param {?number} voittaja - Kumpi voitti, vai voittiko kumpikaan.
+   * @returns {string}
+   */
   annaSelostus(vuorossa, vuoroSkipattiin, voittaja) {
     const selostus =
       voittaja === null
@@ -1057,6 +1336,12 @@ class Selostusteksti extends React.Component {
     return selostus;
   }
 
+  /**
+   * Palauttaa tekstin siitä, kumpi pelaaja on seuraavaksi vuorossa.
+   * @param {number} vuorossa - 1: mustat, 2: valkoiset.
+   * @param {boolean} vuoroSkipattiin - Jätettiinkö äsken yksi vuoro väliin.
+   * @returns {string}
+   */
   annaVuorossaTeksti(vuorossa, vuoroSkipattiin) {
     const nimi = this.props['nimi' + vuorossa];
     const teksti = vuoroSkipattiin
@@ -1065,10 +1350,15 @@ class Selostusteksti extends React.Component {
     return teksti;
   }
 
+  /**
+   * Palauttaa tekstin siitä, kumpi pelaaja voitti, vai tuliko tasapeli.
+   * @param {number} voittaja - Kumpi voitti, vai voittiko kumpikaan.
+   * @returns {string}
+   */
   annaVoittajaTeksti(voittaja) {
     if (0 < voittaja) {
       let voittajanNimi = this.props['nimi' + voittaja];
-      return voittajanNimi + ' voitti pelin!';
+      return voittajanNimi + ' voitti!';
     } else if (voittaja === 0) {
       return 'Tasapeli!';
     } else {
@@ -1090,16 +1380,24 @@ class Selostusteksti extends React.Component {
   }
 }
 
+/**
+ * Komponentti pelilaudalle ruutuineen ja nappuloineen.
+ */
 class Lauta extends React.Component {
   constructor(props) {
     super(props);
-
     this.state = { vallattavat: [] };
-
     this.kasitteleDragEnter = this.kasitteleDragEnter.bind(this);
     this.kasitteleDrop = this.kasitteleDrop.bind(this);
   }
 
+  /**
+   * Palauttaa listan ruutuun tehtävän siirron valtaavista ruuduista.
+   * @param {number} rivi - Pelilaudan rivi, johon siirto tehtäisiin.
+   * @param {number} sarake - Pelilaudan sarake, johon siirto tehtäisiin.
+   * @param {Array<Siirto>} siirrot - Lista sallituista siirroista.
+   * @returns {Array<Kaannettava>}
+   */
   annaVallattavat(rivi, sarake, siirrot) {
     const vallattavat = [];
     for (let siirto of siirrot) {
@@ -1112,6 +1410,13 @@ class Lauta extends React.Component {
     return vallattavat;
   }
 
+  /**
+   * Käsittelee ruudun dragenter-tapahtuman, eli tallentaa tilaan listan
+   * käännettävistä nappuloista, jos tähän ruutuun tehtäisiin siirto.
+   * @param {Object} event - Ruudun dragenter-tapahtuma.
+   * @param {number} merkinta - 0: tyhjä, 1: musta nappula, 2: valkoinen
+   * nappula, 3: sallittu siirto.
+   */
   kasitteleDragEnter(event, merkinta) {
     if (merkinta != '3') {
       this.setState({ vallattavat: [] });
@@ -1130,11 +1435,24 @@ class Lauta extends React.Component {
     this.setState({ vallattavat: vallattavat });
   }
 
+  /**
+   * Käsittelee ruutuun tehtävän drop-tapahtuman.
+   * @param {Object} event - Ruutuun tehtävä drop-tapahtuma.
+   * @param {number} rivi - Ruudun rivi pelilaudalla.
+   * @param {number} sarake - Ruudun sarake pelilaudalla.
+   */
   kasitteleDrop(event, rivi, sarake) {
     this.setState({ vallattavat: [] });
     this.props.onDrop(event, rivi, sarake);
   }
 
+  /**
+   * Palauttaa, kuuluuko ruutu siirron valtaamiin nappuloihin.
+   * @param {number} i - Nappulan ruudun rivi pelilaudalla.
+   * @param {number} j - Nappulan ruudun sarake pelilaudalla.
+   * @param {Array<Kaannettava>} vallattavat - Lista käännettävistä nappuloista.
+   * @returns {boolean}
+   */
   onkoRuutuVallattava(i, j, vallattavat) {
     let onVallattava = false;
     for (let valtaus of vallattavat) {
@@ -1190,29 +1508,42 @@ class Lauta extends React.Component {
   }
 }
 
+/**
+ * Komponentti pelilaudan ruudulle nappuloineen.
+ */
 class Ruutu extends React.Component {
   constructor(props) {
     super(props);
-
     this.kasitteleDragEnter = this.kasitteleDragEnter.bind(this);
     this.kasitteleDragOver = this.kasitteleDragOver.bind(this);
     this.kasitteleDrop = this.kasitteleDrop.bind(this);
-
-    this.state = {
-      onVallattava: this.props.onVallattava,
-    };
+    this.state = { onVallattava: this.props.onVallattava };
   }
 
-  // Liitetään tapahtumaan tieto siitä, millaiseen ruutuun saavuttiin.
+  /**
+   * Käsittelee ruudun dragenter-tapahtuman.
+   * @param {Object} event
+   */
   kasitteleDragEnter(event) {
+    // Liitetään tapahtumaan tieto siitä, millaiseen ruutuun saavuttiin.
     this.props.onDragEnter(event, this.props.merkinta);
   }
 
+  /**
+   * Käsittelee ruudun dragover-tapahtuman.
+   * @param {Object} event
+   */
   kasitteleDragOver(event) {
     event.preventDefault();
     event.dataTransfer.dropEffect = 'copy';
   }
 
+  /**
+   * Käsittelee ruudun drop-tapahtuman.
+   * @param {Object} event
+   * @param {number} rivi - Ruudun rivi pelilaudalla.
+   * @param {number} sarake - Ruudun sarake pelilaudalla.
+   */
   kasitteleDrop(event, rivi, sarake) {
     event.preventDefault();
     this.props.onDrop(event, rivi, sarake);
@@ -1242,12 +1573,10 @@ class Ruutu extends React.Component {
     } else if (merkinta === sallittu) {
       luokkaSallittu = ' sallittu';
     }
-
     const dimensiot = {
       width: ruudunKoko + 'px',
       height: ruudunKoko + 'px',
     };
-
     const rivi = this.props.rivi;
     const sarake = this.props.sarake;
 
