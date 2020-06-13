@@ -17,7 +17,7 @@
  *    % Nimi ei saa olla pelkkää whitespacea (oma)
  *    % Pelaajien nimien oltava erit (oma)
  *    % Asetukset eivät saa näkyä pelin aikana.
- *    - ulkoasu kuntoon
+ *    % ulkoasu kuntoon
  * - Pelinäkymä
  *    % Pelaajien nimet laudan vieressä
  *    % Nimien yhteydessä pelaajan laudalla olevien nappuloiden lukumäärä.
@@ -47,7 +47,7 @@ class App extends React.Component {
     super(props);
 
     this.state = {
-      nakyma: 'asetukset',
+      nakyma: 'peli',
       nimi1: 'Asko',
       nimi2: 'Annastiinaliisariinamiina',
       laudanKoko: 6, // ruutua per laudan sivu
@@ -55,6 +55,7 @@ class App extends React.Component {
       ikkunanLeveys: 0, // pikseliä, asetetaan mounttaamisen jälkeen
     };
 
+    this.kasitteleClickAsetuksiin = this.kasitteleClickAsetuksiin.bind(this);
     this.kasitteleNimenBlur = this.kasitteleNimenBlur.bind(this);
     this.kasitteleLomakeChange = this.kasitteleLomakeChange.bind(this);
     this.kasitteleResize = this.kasitteleResize.bind(this);
@@ -68,6 +69,25 @@ class App extends React.Component {
 
   componentWillUnMount() {
     window.removeEventListener('resize', this.kasitteleResize);
+  }
+
+  annaRuudunKoko() {
+    const ikkunanLeveys = this.annaIkkunanLeveys();
+    const ikkunanKorkeus = this.annaIkkunanKorkeus();
+
+    // Käytettävän korkeuden arvot on hardkoodattu, koska en keksinyt tapaa
+    // päästä käsiksi lapsikomponentissa olevan div-elementin dimensioihin.
+    const onPieniNaytto = ikkunanLeveys <= 600;
+    const minimikorkeus = onPieniNaytto ? 150 : 220;
+    const kaytettavaKorkeus = ikkunanKorkeus - minimikorkeus;
+    const maksimiKorkeus =
+      kaytettavaKorkeus < minimikorkeus ? minimikorkeus : kaytettavaKorkeus;
+
+    let laudanLeveys =
+      ikkunanLeveys < maksimiKorkeus ? ikkunanLeveys : maksimiKorkeus;
+    const ruudunKoko = laudanLeveys / this.state.laudanKoko;
+
+    return Math.floor(ruudunKoko);
   }
 
   annaIkkunanLeveys() {
@@ -86,24 +106,8 @@ class App extends React.Component {
     );
   }
 
-  annaRuudunKoko() {
-    // Huomioidaan eri selaimet
-    const ikkunanLeveys = this.annaIkkunanLeveys();
-    const ikkunanKorkeus = this.annaIkkunanKorkeus();
-
-    // Käytettävän korkeuden arvot on hardkoodattu, koska en keksinyt tapaa
-    // päästä käsiksi lapsikomponentissa olevan div-elementin dimensioihin.
-    const onPieniNaytto = ikkunanLeveys <= 600;
-    const minimikorkeus = onPieniNaytto ? 140 : 220;
-    const kaytettavaKorkeus = ikkunanKorkeus - minimikorkeus;
-    const maksimiKorkeus =
-      kaytettavaKorkeus < minimikorkeus ? minimikorkeus : kaytettavaKorkeus;
-
-    let laudanLeveys =
-      ikkunanLeveys < maksimiKorkeus ? ikkunanLeveys : maksimiKorkeus;
-    const ruudunKoko = laudanLeveys / this.state.laudanKoko;
-
-    return ruudunKoko;
+  kasitteleClickAsetuksiin(event) {
+    this.setState({ nakyma: 'asetukset' });
   }
 
   kasitteleNimenBlur(event) {
@@ -183,11 +187,44 @@ class App extends React.Component {
 
     return (
       <div id="div-sivu">
-        <h1 id="h1-paaotsikko">Othello</h1>
+        <Otsikkorivi
+          nakyma={this.state.nakyma}
+          onClick={this.kasitteleClickAsetuksiin}
+        />
         {nakyma}
       </div>
     );
     /* jshint ignore:end */
+  }
+}
+
+class Otsikkorivi extends React.Component {
+  constructor(props) {
+    super(props);
+
+    this.kasitteleClick = this.kasitteleClick.bind(this);
+  }
+
+  kasitteleClick(event) {
+    this.props.onClick(event);
+  }
+
+  render() {
+    return (
+      /* jshint ignore:start */
+      <div id="div-otsikkorivi">
+        <button
+          id="button-asetukset"
+          className={this.props.nakyma === 'asetukset' ? 'piilotettu' : ''}
+          onClick={this.kasitteleClick}
+        >
+          Asetuksiin
+        </button>
+        <h1 id="h1-paaotsikko">Othello</h1>
+      </div>
+
+      /* jshint ignore:end */
+    );
   }
 }
 
@@ -215,41 +252,109 @@ class Asetukset extends React.Component {
     /* jshint ignore:start */
     return (
       <form action="" id="asetuslomake" onSubmit={this.kasitteleSubmit}>
-        <label htmlFor="nimi1">Pelaajan 1 nimi:</label>
+        <Nimikentta
+          pelaaja={1}
+          arvo={this.props.nimi1}
+          onBlur={this.kasitteleBlur}
+          onChange={this.kasitteleChange}
+        />
+        <Nimikentta
+          pelaaja={2}
+          arvo={this.props.nimi2}
+          onBlur={this.kasitteleBlur}
+          onChange={this.kasitteleChange}
+        />
+        <LaudanKokoSlider
+          min={4}
+          max={16}
+          step={2}
+          arvo={this.props.laudanKoko}
+          onChange={this.kasitteleChange}
+        />
+
+        <input
+          id="button-asetukset-submit"
+          type="submit"
+          form="asetuslomake"
+          value="Aloita peli"
+        />
+      </form>
+    );
+    /* jshint ignore:end */
+  }
+}
+
+class Nimikentta extends React.Component {
+  constructor(props) {
+    super(props);
+
+    this.kasitteleBlur = this.kasitteleBlur.bind(this);
+    this.kasitteleChange = this.kasitteleChange.bind(this);
+  }
+
+  kasitteleBlur(event) {
+    this.props.onBlur(event);
+  }
+
+  kasitteleChange(event) {
+    this.props.onChange(event);
+  }
+
+  render() {
+    return (
+      /* jshint ignore:start */
+      <div className="div-nimikentta">
+        <label
+          className="label-nimikentta"
+          htmlFor={'nimi' + this.props.pelaaja}
+        >
+          {'Pelaajan ' + this.props.pelaaja + ' nimi:'}
+        </label>
         <input
           type="text"
-          id="nimi1"
-          value={this.props.nimi1}
+          className="input-text"
+          id={'nimi' + this.props.pelaaja}
+          value={this.props.arvo}
           // placeholder="Pinja"
           required
           onBlur={this.kasitteleBlur}
           onChange={this.kasitteleChange}
         />
-        <label htmlFor="nimi2">Pelaajan 2 nimi:</label>
-        <input
-          type="text"
-          id="nimi2"
-          value={this.props.nimi2}
-          required
-          onBlur={this.kasitteleBlur}
-          onChange={this.kasitteleChange}
-          // placeholder="Pekka"
-        />
+      </div>
+      /* jshint ignore:end */
+    );
+  }
+}
+
+class LaudanKokoSlider extends React.Component {
+  constructor(props) {
+    super(props);
+
+    this.kasitteleChange = this.kasitteleChange.bind(this);
+  }
+
+  kasitteleChange(event) {
+    this.props.onChange(event);
+  }
+
+  render() {
+    return (
+      /* jshint ignore:start */
+      <div className="div-slider">
         <label htmlFor="laudanKoko">Pelilaudan koko: </label>
+        <p id="p-slider">{this.props.arvo + 'x' + this.props.arvo}</p>
         <input
           type="range"
-          min="4"
-          max="16"
-          step="2"
-          value={this.props.laudanKoko}
+          min={this.props.min}
+          max={this.props.max}
+          step={this.props.step}
+          value={this.props.arvo}
           required
           onChange={this.kasitteleChange}
         />
-        <p>{this.props.laudanKoko + 'x' + this.props.laudanKoko}</p>
-        <input type="submit" form="asetuslomake" value="Aloita peli" />
-      </form>
+      </div>
+      /* jshint ignore:end */
     );
-    /* jshint ignore:end */
   }
 }
 
