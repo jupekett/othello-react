@@ -47,10 +47,10 @@ class App extends React.Component {
     super(props);
 
     this.state = {
-      nakyma: 'peli',
+      nakyma: 'asetukset',
       nimi1: 'Asko',
       nimi2: 'Annastiinaliisariinamiina',
-      laudanKoko: 4, // ruutua per laudan sivu
+      laudanKoko: 6, // ruutua per laudan sivu
       ruudunKoko: 0, // pikseliä, asetetaan mounttaamisen jälkeen
       ikkunanLeveys: 0, // pikseliä, asetetaan mounttaamisen jälkeen
     };
@@ -109,7 +109,6 @@ class App extends React.Component {
   kasitteleNimenBlur(event) {
     const input = event.target;
 
-    // TODO syötteen sanitointi? Esim. erikoismerkkien kielto regexillä
     if (input.value.trim() === '') {
       input.setCustomValidity('Nimi ei voi olla tyhjä.');
       input.reportValidity();
@@ -121,6 +120,7 @@ class App extends React.Component {
 
   kasitteleLomakeChange(event) {
     const input = event.target;
+    const sanitointiRegex = /[`"'\[\]\\\/]/;
     input.setCustomValidity('');
 
     switch (input.type) {
@@ -129,7 +129,12 @@ class App extends React.Component {
         break;
       }
       case 'text': {
-        this.setState({ [input.id]: input.value });
+        if (sanitointiRegex.test(input.value)) {
+          input.setCustomValidity('Jotkin erikoismerkit eivät ole sallittuja.');
+          input.reportValidity();
+        } else {
+          this.setState({ [input.id]: input.value });
+        }
       }
     }
   }
@@ -215,7 +220,7 @@ class Asetukset extends React.Component {
           type="text"
           id="nimi1"
           value={this.props.nimi1}
-          placeholder="Pinja"
+          // placeholder="Pinja"
           required
           onBlur={this.kasitteleBlur}
           onChange={this.kasitteleChange}
@@ -228,7 +233,7 @@ class Asetukset extends React.Component {
           required
           onBlur={this.kasitteleBlur}
           onChange={this.kasitteleChange}
-          placeholder="Pekka"
+          // placeholder="Pekka"
         />
         <label htmlFor="laudanKoko">Pelilaudan koko: </label>
         <input
@@ -302,7 +307,7 @@ class Peli extends React.Component {
         ruudut[i1][i2] = 1 + Math.abs(i1 - i2); // 1 ja 2 vuorotellen
       }
     }
-    /* Debuggausta varten pelitilanteita
+    /* Debuggausta varten pelitilanteita */
     const ruudut6x6v1 = [
       [1, 0, 0, 0, 0, 1],
       [2, 1, 1, 1, 1, 1],
@@ -311,9 +316,9 @@ class Peli extends React.Component {
       [2, 2, 2, 2, 2, 2],
       [2, 2, 2, 2, 3, 3],
     ];
-    return ruudut6x6v1; */
+    return ruudut6x6v1;
 
-    return ruudut;
+    // return ruudut;
   }
 
   annaSallitutSiirrot(pelaaja, ruudut) {
@@ -655,7 +660,7 @@ class Peli extends React.Component {
       tuplaVuoronTila = this.annaUusiTila(
         rivi,
         sarake,
-        uusiTila.vuorossa,
+        pelaaja, //uusiTila.vuorossa,
         uusiTila
       );
       tuplaVuoronTila.vuoroSkipattiin = true;
@@ -830,7 +835,7 @@ function PelaajanTiedot(props) {
   const nappulanLuokka = onPelaajanVuoro && !peliPaattyi ? '' : 'piilotettu';
   const tamaPelaajaVoitti = props.pelaaja == props.voittaja;
   const tekstinLuokka = tamaPelaajaVoitti ? 'korostettu' : '';
-  const nappulanKoko = props.ikkunanLeveys < 600 ? 50 : 80; // hardkoodattu...
+  const nappulanKoko = props.ikkunanLeveys <= 600 ? 50 : 80; // hardkoodattu...
 
   return (
     <div className={'div-pelaajan-tiedot' + props.pelaaja}>
@@ -846,8 +851,8 @@ function PelaajanTiedot(props) {
 }
 
 function Pistenaytto(props) {
-  const korostus1 = props.voittaja == 1 ? 'korostettu' : '';
-  const korostus2 = props.voittaja == 2 ? 'korostettu' : '';
+  const korostus1 = props.voittaja === 1 ? 'korostettu' : '';
+  const korostus2 = props.voittaja === 2 ? 'korostettu' : '';
   return (
     /* jshint ignore:start */
     <table>
@@ -984,9 +989,7 @@ class Lauta extends React.Component {
   constructor(props) {
     super(props);
 
-    this.state = {
-      vallattavat: [],
-    };
+    this.state = { vallattavat: [] };
 
     this.kasitteleDragEnter = this.kasitteleDragEnter.bind(this);
     this.kasitteleDrop = this.kasitteleDrop.bind(this);
@@ -1070,7 +1073,6 @@ class Lauta extends React.Component {
       /* jshint ignore:start */
       <div
         id="lauta"
-        // Seuraava luo ruudukosta oikean kokoisen dynaamisesti :-)
         style={{
           gridTemplateColumns:
             'repeat(' + laudanKoko + ', ' + ruudunKoko + 'px)',
@@ -1092,7 +1094,6 @@ class Ruutu extends React.Component {
     this.kasitteleDrop = this.kasitteleDrop.bind(this);
 
     this.state = {
-      // ruudunKoko: this.props.ruudunKoko,
       onVallattava: this.props.onVallattava,
     };
   }
