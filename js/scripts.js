@@ -84,7 +84,7 @@ class App extends React.Component {
     // Käytettävän korkeuden arvot on hardkoodattu, koska en keksinyt tapaa
     // päästä käsiksi lapsikomponentissa olevan div-elementin dimensioihin.
     const onPieniNaytto = ikkunanLeveys <= 600;
-    const minimikorkeus = onPieniNaytto ? 150 : 220;
+    const minimikorkeus = onPieniNaytto ? 170 : 220;
     const kaytettavaKorkeus = ikkunanKorkeus - minimikorkeus;
     const maksimiKorkeus =
       kaytettavaKorkeus < minimikorkeus ? minimikorkeus : kaytettavaKorkeus;
@@ -966,9 +966,10 @@ class Peli extends React.Component {
    * @param {Object} event - Pelaajan nappulan pudottaminen.
    * @param {number} rivi - Kohderuudun rivi pelilaudalla.
    * @param {number} sarake - Kohderuudun sarake pelilaudalla.
+   * @param {number} pelaaja - Vuorossa oleva pelaaja. 1: mustat, 2: valkoiset.
    */
-  kasitteleTouchEnd(event, rivi, sarake) {
-    this.kasitteleDrop(event, rivi, sarake);
+  kasitteleTouchEnd(event, rivi, sarake, pelaaja) {
+    this.kasitteleDrop(event, rivi, sarake, pelaaja);
   }
 
   /**
@@ -977,15 +978,16 @@ class Peli extends React.Component {
    * @param {Object} event - Pudotustapahtuma pelilaudan ruutuun.
    * @param {number} rivi - Kohderuudun rivi pelilaudalla.
    * @param {number} sarake - Kohderuudun sarake pelilaudalla.
+   * @param {number} pelaaja - Vuorossa oleva pelaaja. 1: mustat, 2: valkoiset.
    */
-  kasitteleDrop(event, rivi, sarake) {
+  kasitteleDrop(event, rivi, sarake, pelaaja) {
     const ruudut = this.state.ruudut;
     const merkinta = ruudut[rivi][sarake];
     const sallittu = 3;
     if (merkinta !== sallittu) {
       return;
     }
-    const pelaaja = event.pelaaja;
+    //const pelaaja = event.pelaaja;
     if (pelaaja !== 1 && pelaaja !== 2) {
       return; // tapahtui virheellinen drop, esimerkiksi tekstiä.
     }
@@ -1265,6 +1267,7 @@ class NappulaDrag extends React.Component {
   constructor(props) {
     super(props);
     this.kasitteleDragStart = this.kasitteleDragStart.bind(this);
+    // this.kasitteleTouchStart = this.kasitteleTouchStart.bind(this);
   }
 
   /**
@@ -1272,18 +1275,25 @@ class NappulaDrag extends React.Component {
    * @param {Object} event
    */
   kasitteleDragStart(event) {
-    event.pelaaja = this.props.pelaaja;
     event.dataTransfer.effectAllowed = 'all';
   }
+
+  /* /**
+   * Käsittelee pelaajan nappulan touchstart-tapahtuman.
+   * @param {Object} event
+   *
+  kasitteleTouchStart(event) {} */
 
   render() {
     const onRaahattava = this.props.luokka === 'piilotettu' ? false : true;
     return (
       /* jshint ignore:start */
       <div
+        id="nappula--drag"
         className="div-keskitetty-sisalto"
         draggable={onRaahattava}
         onDragStart={this.kasitteleDragStart}
+        onTouchStart={this.kasitteleTouchStart}
       >
         <Nappula {...this.props} />
       </div>
@@ -1401,9 +1411,15 @@ class Selostusteksti extends React.Component {
 class Lauta extends React.Component {
   constructor(props) {
     super(props);
-    this.state = { vallattavat: [] };
+    this.state = {
+      vallattavat: [],
+      kosketusX: 0,
+      kosketusY: 0,
+    };
     this.kasitteleDragEnter = this.kasitteleDragEnter.bind(this);
     this.kasitteleDrop = this.kasitteleDrop.bind(this);
+    this.kasitteleTouchStart = this.kasitteleTouchStart.bind(this);
+    this.kasitteleTouchMove = this.kasitteleTouchMove.bind(this);
     this.kasitteleTouchEnd = this.kasitteleTouchEnd.bind(this);
   }
 
@@ -1427,18 +1443,20 @@ class Lauta extends React.Component {
   }
 
   /**
-   * Käsittelee ruudun dragenter-tapahtuman, eli tallentaa tilaan listan
+   * Käsittelee ruutujen dragenter-tapahtuman, eli tallentaa tilaan listan
    * käännettävistä nappuloista, jos tähän ruutuun tehtäisiin siirto.
    * @param {Object} event - Ruudun dragenter-tapahtuma.
    * @param {number} merkinta - 0: tyhjä, 1: musta nappula, 2: valkoinen
    * nappula, 3: sallittu siirto.
+   * @param {?Object} [ruutu] - touchmove-tapahtumasta tuleva div-elementti.
    */
-  kasitteleDragEnter(event, merkinta) {
-    if (merkinta != '3') {
+  kasitteleDragEnter(event, merkinta, ruutu) {
+    if (merkinta !== 3) {
       this.setState({ vallattavat: [] });
       return;
     }
-    const id = event.target.id; // muotoa r12s5
+    const kohde = ruutu ? ruutu : event.target;
+    const id = kohde.id; // muotoa r12s5
     const rIndeksi = id.indexOf('r') + 1;
     const sIndeksi = id.indexOf('s') + 1;
     const riviStr = id.substring(rIndeksi, sIndeksi);
@@ -1456,15 +1474,65 @@ class Lauta extends React.Component {
    * @param {Object} event - Ruutuun tehtävä drop-tapahtuma.
    * @param {number} rivi - Ruudun rivi pelilaudalla.
    * @param {number} sarake - Ruudun sarake pelilaudalla.
+   * @param {number} pelaaja - 1: mustat, 2: valkoiset
    */
-  kasitteleDrop(event, rivi, sarake) {
+  kasitteleDrop(event, rivi, sarake, pelaaja) {
     this.setState({ vallattavat: [] });
-    this.props.onDrop(event, rivi, sarake);
+    this.props.onDrop(event, rivi, sarake, pelaaja);
   }
 
-  kasitteleTouchEnd(event, rivi, sarake) {
+  /**
+   * Käsittelee ruutujen touchstart-tapahtuman
+   * @param {Object} event
+   */
+  kasitteleTouchStart(event) {
+    this.paivitaKosketus(event);
+  }
+
+  /**
+   * Päivittää laudan tilan ja ulkonäön ruutujen kosketustapahtumissa.
+   * @param {Object} event - Ruudun touchstart- tai touchmove-tapahtuma.
+   */
+  paivitaKosketus(event) {
+    const x = event.touches[0].pageX;
+    const y = event.touches[0].pageY;
+    this.setState({ kosketusX: x, kosketusY: y });
+    // Koska kosketustapahtumissa välittyy vain elementti josta kosketus alkoi,
+    // niin tällä hetkellä kosketuksen alla oleva elementti on haettava sivulta
+    // koordinaattiensa perusteella.
+    let kohde = document.elementFromPoint(x, y);
+    // ruudun id on muotoa 'r2s9'
+    if (kohde == null) {
+      return;
+    }
+    const merkinta = +kohde.dataset.merkinta;
+    this.kasitteleDragEnter(event, merkinta, kohde);
+  }
+
+  /**
+   * Käsittelee ruutujen touchmove-tapahtuman.
+   * @param {Object} event
+   */
+  kasitteleTouchMove(event) {
+    this.paivitaKosketus(event);
+  }
+
+  kasitteleTouchEnd(event) {
+    // Koska kosketustapahtumissa välittyy vain elementti josta kosketus alkoi,
+    // niin elementti, johon kosketus päättyy on haettava sivulta
+    // koordinaattiensa perusteella.
     this.setState({ vallattavat: [] });
-    this.props.onTouchEnd(event, rivi, sarake);
+    const x = this.state.kosketusX;
+    const y = this.state.kosketusY;
+    const kohde = document.elementFromPoint(x, y);
+    // ruudun id on muotoa 'r2s9'
+    if (kohde == null || kohde.id[0] !== 'r') {
+      return;
+    }
+    const rivi = +kohde.dataset.rivi;
+    const sarake = +kohde.dataset.sarake;
+    const pelaaja = this.props.vuorossa;
+    this.props.onTouchEnd(event, rivi, sarake, pelaaja);
   }
 
   /**
@@ -1508,6 +1576,8 @@ class Lauta extends React.Component {
             vuorossa={this.props.vuorossa}
             onDragEnter={this.kasitteleDragEnter}
             onDrop={this.kasitteleDrop}
+            onTouchStart={this.kasitteleTouchStart}
+            onTouchMove={this.kasitteleTouchMove}
             onTouchEnd={this.kasitteleTouchEnd}
           />
         );
@@ -1537,12 +1607,13 @@ class Lauta extends React.Component {
 class Ruutu extends React.Component {
   constructor(props) {
     super(props);
+    this.state = { onVallattava: this.props.onVallattava };
     this.kasitteleDragEnter = this.kasitteleDragEnter.bind(this);
     this.kasitteleDragOver = this.kasitteleDragOver.bind(this);
     this.kasitteleDrop = this.kasitteleDrop.bind(this);
     this.kasitteleTouchStart = this.kasitteleTouchStart.bind(this);
+    this.kasitteleTouchMove = this.kasitteleTouchMove.bind(this);
     this.kasitteleTouchEnd = this.kasitteleTouchEnd.bind(this);
-    this.state = { onVallattava: this.props.onVallattava };
   }
 
   /**
@@ -1551,7 +1622,8 @@ class Ruutu extends React.Component {
    */
   kasitteleDragEnter(event) {
     // Liitetään tapahtumaan tieto siitä, millaiseen ruutuun saavuttiin.
-    this.props.onDragEnter(event, this.props.merkinta);
+    const merkinta = this.props.merkinta;
+    this.props.onDragEnter(event, merkinta);
   }
 
   /**
@@ -1569,9 +1641,12 @@ class Ruutu extends React.Component {
    * @param {number} rivi - Ruudun rivi pelilaudalla.
    * @param {number} sarake - Ruudun sarake pelilaudalla.
    */
-  kasitteleDrop(event, rivi, sarake) {
+  kasitteleDrop(event) {
     event.preventDefault();
-    this.props.onDrop(event, rivi, sarake);
+    const rivi = this.props.rivi;
+    const sarake = this.props.sarake;
+    const pelaaja = this.props.vuorossa;
+    this.props.onDrop(event, rivi, sarake, pelaaja);
   }
 
   /**
@@ -1579,17 +1654,24 @@ class Ruutu extends React.Component {
    * @param {Object} event
    */
   kasitteleTouchStart(event) {
-    event.pelaaja = this.props.vuorossa;
+    this.props.onTouchStart(event);
   }
 
   /**
+   * Käsittelee ruudun touchmove-tapahtuman.
+   * @param {Object} event
+   */
+  kasitteleTouchMove(event) {
+    this.props.onTouchMove(event);
+  }
+  /**
+   *
    * Käsittelee ruudun touchend-tapahtuman.
    * @param {Object} event
-   * @param {number} rivi - Ruudun rivi pelilaudalla.
-   * @param {number} sarake - Ruudun sarake pelilaudalla.
    */
-  kasitteleTouchEnd(event, rivi, sarake) {
-    this.props.onTouchEnd(event, rivi, sarake);
+  kasitteleTouchEnd(event) {
+    event.preventDefault();
+    this.props.onTouchEnd(event);
   }
 
   render() {
@@ -1626,13 +1708,17 @@ class Ruutu extends React.Component {
     return (
       <div
         id={'r' + this.props.rivi + 's' + this.props.sarake}
+        data-merkinta={this.props.merkinta}
+        data-rivi={this.props.rivi}
+        data-sarake={this.props.sarake}
         style={dimensiot}
         className={'ruutu' + luokkaSallittu}
         onDragEnter={this.kasitteleDragEnter}
         onDragOver={this.kasitteleDragOver}
-        onDrop={(e) => this.kasitteleDrop(e, rivi, sarake)}
-        onTouchEnd={(e) => this.kasitteleTouchEnd(e, rivi, sarake)}
+        onDrop={this.kasitteleDrop}
         onTouchStart={this.kasitteleTouchStart}
+        onTouchMove={this.kasitteleTouchMove}
+        onTouchEnd={this.kasitteleTouchEnd}
       >
         {nappula}
       </div>

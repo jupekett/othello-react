@@ -136,6 +136,10 @@ td {
   text-align: center;
 }
 
+#nappula--drag {
+  touch-action: none;
+}
+
 #button-asetukset {
   position: absolute;
   top: 5px;
@@ -173,6 +177,7 @@ circle {
 }
 
 .ruutu {
+  touch-action: none;
   border: 1px solid rgb(173, 255, 126);
   background-color: #43c043;
   box-sizing: border-box;
