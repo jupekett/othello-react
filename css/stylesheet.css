@@ -79,8 +79,6 @@ input {
 label {
   margin: 0 0 0.5em 0;
   font-size: 1.25em;
-  /* background-color: white;
-  box-shadow: 0 0 5px 5px white; */
 }
 
 .asetusten-tausta {
@@ -120,10 +118,9 @@ td {
 
 .div-pelaajan-tiedot1,
 .div-pelaajan-tiedot2 {
-  display: flex;
   font-size: 1.25em;
-  flex-direction: column;
   word-break: break-all;
+  text-align: center;
 }
 
 .div-pelaajan-tiedot1 {
@@ -139,7 +136,8 @@ td {
   text-align: center;
 }
 
-#nappula--drag {
+.div-nappula-drag {
+  display: inline-block;
   touch-action: none;
 }
 
@@ -175,7 +173,7 @@ circle {
   stroke-width: 2;
 }
 
-.circle-vallattava {
+.circle-kaannettava {
   fill: #999;
 }
 
