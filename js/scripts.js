@@ -506,7 +506,7 @@ class Peli extends React.Component {
       }
     }
     /* Debuggausta varten pelitilanteita */
-    const ruudut6x6v1 = [
+    /* const ruudut6x6v1 = [
       [1, 0, 0, 0, 0, 1],
       [2, 1, 1, 1, 1, 1],
       [2, 1, 1, 1, 1, 2],
@@ -514,9 +514,9 @@ class Peli extends React.Component {
       [2, 2, 2, 2, 2, 2],
       [2, 2, 2, 2, 3, 3],
     ];
-    return ruudut6x6v1;
+    return ruudut6x6v1; */
 
-    // return ruudut;
+    return ruudut;
   }
 
   /**
