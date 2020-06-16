@@ -40,24 +40,27 @@ p {
 #div-sivu {
   width: 100%;
   height: 100%;
-  /* background-color: green; TODO valitse kiva*/
 }
 
 #h1-paaotsikko {
   margin: 0;
   font-size: 3em;
   text-align: center;
-  /* background-color: #43c043; */
 }
 
 /* * * * * Asetusnäkymä * * * * */
 
-#asetuslomake {
+input {
+  font-size: 1em;
+}
+
+label {
+  margin: 0 0 0.5em 0;
   font-size: 1.25em;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+}
+
+.asetusten-tausta {
+  background-color: #43c043;
 }
 
 .div-nimikentta,
@@ -68,21 +71,16 @@ p {
   align-items: center;
 }
 
-input {
-  font-size: 1em;
-}
-
 .input-text {
   padding: 0.25em;
 }
 
-label {
-  margin: 0 0 0.5em 0;
+#asetuslomake {
   font-size: 1.25em;
-}
-
-.asetusten-tausta {
-  background-color: #43c043;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 #p-slider {
@@ -138,7 +136,6 @@ td {
 
 .div-nappula-drag {
   display: inline-block;
-  touch-action: none;
 }
 
 #button-asetukset {
@@ -178,7 +175,7 @@ circle {
 }
 
 .ruutu {
-  touch-action: none;
+  touch-action: pinch-zoom;
   border: 1px solid rgb(173, 255, 126);
   background-color: #43c043;
   box-sizing: border-box;
@@ -195,7 +192,6 @@ circle {
 
 #div-lauta-container {
   width: 100%;
-  /* height: 100%; */
   display: flex;
   justify-content: center;
   align-items: flex-start;
@@ -205,7 +201,7 @@ circle {
   display: grid;
 }
 
-/* Matkapuhelinnäyttöjä varten */
+/* * * * Matkapuhelinnäyttöjä varten * * * * */
 @media all and (max-width: 600px) {
   table {
     margin: 0 5px;
