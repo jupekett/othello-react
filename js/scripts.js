@@ -1,4 +1,9 @@
-/** @format */
+/** @format
+ *
+ * TIEA2120-kurssin bonustehtävä: Othello React-sovelluksena.
+ * @author Juho Kettunen jupekett
+ */
+
 // Tiedostoni on formatoitu Prettier-lisäosalla, eli aivan kaikki
 // asetteluratkaisut eivät ole optimaalisia ennen kuin opin konffaamaan sitä.
 
@@ -32,7 +37,7 @@
  *    % Pelin päätyttyä voittajan nimi ja nappuloiden määrä korostetaan.
  *    % oma: Sallitun ruudun päälle raahattaessa korostetaan käännettävät nappulat.
  *           Kun poistutaan ruudun päältä niin poistetaan korostus.
- * - Tyyli
+ * % Tyyli
  *    % Pelilaudan on hyödynnettävä koko selainikkunan vapaa tila,
  *      mutta säilytettävä pelialueen suhteet järkevinä!
  *    % Sovelluksen oltava responsiivinen: toimittava myös kännykällä.
