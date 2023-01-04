@@ -1,6 +1,6 @@
 /** @format */
 
-/* * * * * Yleiset säännöt * * * * * */
+/* * * * * General rules * * * * * */
 
 html,
 body,
@@ -48,7 +48,7 @@ p {
   text-align: center;
 }
 
-/* * * * * Asetusnäkymä * * * * */
+/* * * * * Settings view * * * * */
 
 input {
   font-size: 1em;
@@ -90,7 +90,7 @@ label {
   background-color: white;
 }
 
-/* * * * * Pelaajien tietojen alue * * * *  */
+/* * * * * Player status area * * * *  */
 
 table {
   max-width: 100%;
@@ -163,7 +163,7 @@ td {
   text-align: center;
 }
 
-/* * * * Pelilauta, ruudut ja nappulat * * * * */
+/* * * * Board, tiles and discs * * * * */
 
 circle {
   stroke: black;
@@ -201,7 +201,8 @@ circle {
   display: grid;
 }
 
-/* * * * Matkapuhelinnäyttöjä varten * * * * */
+/* * * * Mobile phone settings * * * * */
+
 @media all and (max-width: 600px) {
   table {
     margin: 0 5px;
