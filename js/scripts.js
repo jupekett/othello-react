@@ -1243,7 +1243,7 @@ function PlayersDraggableDisc(props) {
     <div className={"div-pelaajan-tiedot" + props.player}>
       <p className={textClass}>{props.name}</p>
       <DraggableDisk
-        playewr={props.player}
+        player={props.player}
         squareSize={discSize}
         isHidden={isHidden}
         onTouchStart={props.onTouchStart}
