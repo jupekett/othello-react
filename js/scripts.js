@@ -6,38 +6,6 @@
 /* global ReactDOM */
 "use strict";
 
-/*
- * Original requirements for the assignment:
- * % Kaksi pelaajaa: musta ja valkoinen (musta aloittaa == pelaaja 1)
- * % Asetukset
- *    % Pelaajien nimet
- *    % Pelilaudan koko sliderilla
- *    % Laudan koko välillä 4x4 - 16x16
- *    % Molemmille pelaajille annettava nimi
- *    % Nimi ei saa olla pelkkää whitespacea (oma)
- *    % Pelaajien nimien oltava erit (oma)
- *    % Asetukset eivät saa näkyä pelin aikana.
- *    % ulkoasu kuntoon
- * - Pelinäkymä
- *    % Pelaajien nimet laudan vieressä
- *    % Nimien yhteydessä pelaajan laudalla olevien nappuloiden lukumäärä.
- *    % Pelinappulat siirretään laudalle drag & dropilla
- *    % Sallitut siirtoruudut korostetaan laudalla
- *    % Nappulan pudotus on sallittua vain sääntöjen mukaisiin ruutuihin.
- *    % Sääntöjen oltava wikipedian sivun mukaiset https://fi.wikipedia.org/wiki/Othello_(lautapeli)
- *        % Jos ei sallittuja siirtoja, niin peli ei lopu heti vaan vuoro jää väliin.
- *          Vasta kun kumpikaan ei voi tehdä siirtoja niin loppuu täysin (tai lauta täynnä).
- *        % Jos peli päättyy ennen kuin lauta täyttyy, niin voittavan pelaajan
- *          pisteet "täytetään" aivan kuin laudalla olisi 64 nappulaa.
- *    % Pelin päätyttyä voittajan nimi ja nappuloiden määrä korostetaan.
- *    % oma: Sallitun ruudun päälle raahattaessa korostetaan käännettävät nappulat.
- *           Kun poistutaan ruudun päältä niin poistetaan korostus.
- * % Tyyli
- *    % Pelilaudan on hyödynnettävä koko selainikkunan vapaa tila,
- *      mutta säilytettävä pelialueen suhteet järkevinä!
- *    % Sovelluksen oltava responsiivinen: toimittava myös kännykällä.
- */
-
 /**
  * Main component
  */
@@ -48,9 +16,9 @@ class App extends React.Component {
       view: "settings",
       name1: "",
       name2: "",
-      boardSize: 8, // Ruutua per laudan sivu.
-      squareSize: 80, // Pikseliä. Korvataan mounttaamisen jälkeen.
-      windowWidth: 768, // Pikseliä. Korvataan mounttaamisen jälkeen.
+      boardSize: 8, // squares per side
+      squareSize: 80, // pixels. Immediately replaced after mounting.
+      windowWidth: 768, // pixels. Immediately replaced after mounting.
     };
     this.handleSettingsClick = this.handleSettingsClick.bind(this);
     this.handleNameInputBlur = this.handleNameInputBlur.bind(this);
@@ -69,18 +37,19 @@ class App extends React.Component {
   }
 
   /**
-   * @returns {number}
+   * @returns {number} pixels
    */
   calculateSquareSize() {
     const windowWidth = this.getWindowWidth();
     const windowHeight = this.getWindowHeight();
 
-    // Käytettävän korkeuden arvot on hardkoodattu, koska en keksinyt tapaa
-    // päästä käsiksi lapsikomponentissa olevan div-elementin dimensioihin.
-    // Mobiilinäkymän minimikorkeudessa on huomioitu mobiili-Chromen yläpalkki,
-    // ja sivun tiiviimmät tyylit.
+    // Height values are hardcoded, because originally I didn't come up with better
+    // way to attain all necessary dimensions from child objects, etc.
     const isSmallScreen = windowWidth <= 600;
-    const infoAreaHeight = isSmallScreen ? 160 : 220;
+
+    const mobileChromeHeaderHeight = 60;
+    const infoAreaHeight = isSmallScreen ? 220 - mobileChromeHeaderHeight : 220;
+
     const usedHeight = windowHeight - infoAreaHeight;
     const maxHeight =
       usedHeight < infoAreaHeight
@@ -90,11 +59,12 @@ class App extends React.Component {
     let boardWidth =
       windowWidth < maxHeight ? windowWidth : maxHeight;
     const squareSize = boardWidth / this.state.boardSize;
+
     return Math.floor(squareSize);
   }
 
   /**
-   * @returns {number}
+   * @returns {number} pixels
    */
   getWindowWidth() {
     return (
@@ -105,7 +75,7 @@ class App extends React.Component {
   }
 
   /**
-   * @returns {number}
+   * @returns {number} pixels
    */
   getWindowHeight() {
     return (
@@ -115,16 +85,10 @@ class App extends React.Component {
     );
   }
 
-  /**
-   * @param {Object} event
-   */
-  handleSettingsClick(event) {
+  handleSettingsClick() {
     this.setState({ view: "settings" });
   }
 
-  /**
-   * @param {Object} event
-   */
   handleNameInputBlur(event) {
     const input = event.target;
 
@@ -137,9 +101,6 @@ class App extends React.Component {
     }
   }
 
-  /**
-   * @param {Object} event
-   */
   handleFormChange(event) {
     const input = event.target;
     const sanitizationRegex = /[`"'\[\]\\\/]/;
@@ -170,9 +131,6 @@ class App extends React.Component {
     });
   }
 
-  /**
-   * @param {Object} event
-   */
   handleSubmit(event) {
     event.preventDefault();
     const squareSize = this.calculateSquareSize();
@@ -248,9 +206,6 @@ class HeaderRow extends React.Component {
   }
 }
 
-/**
- * Asetussivun komponentti.
- */
 class SettingsView extends React.Component {
   constructor(props) {
     super(props);
@@ -259,23 +214,14 @@ class SettingsView extends React.Component {
     this.handleSubmit = this.handleSubmit.bind(this);
   }
 
-  /**
-   * @param {Object} event
-   */
   handleBlur(event) {
     this.props.onBlur(event);
   }
 
-  /**
-   * @param {Object} event
-   */
   handleChange(event) {
     this.props.onChange(event);
   }
 
-  /**
-   * @param {Object} event
-   */
   handleSubmit(event) {
     this.props.onSubmit(event);
   }
@@ -322,16 +268,10 @@ class NameField extends React.Component {
     this.handleChange = this.handleChange.bind(this);
   }
 
-  /**
-   * @param {Object} event
-   */
   handleBlur(event) {
     this.props.onBlur(event);
   }
 
-  /**
-   * @param {Object} event
-   */
   handleChange(event) {
     this.props.onChange(event);
   }
@@ -367,9 +307,6 @@ class BoardSizeSlider extends React.Component {
     this.handleChange = this.handleChange.bind(this);
   }
 
-  /**
-   * @param {Object} event
-   */
   handleChange(event) {
     this.props.onChange(event);
   }
@@ -415,7 +352,7 @@ class Game extends React.Component {
       squares: markedSquaresAtStart,
       count1: 2,
       count2: 2,
-      vacantSquares: props.boardSize * props.laudanKoko - 4,
+      emptySquares: props.boardSize * props.laudanKoko - 4,
       nextPlayer: firstPlayerToStart,
       skippedTurns: 0,
       turnWasSkipped: false,
@@ -443,16 +380,16 @@ class Game extends React.Component {
   }
 
   /**
-   * Pelilaudan tilanne jollain ajanhetkellä. Ruutujen mahdolliset numerot:
-   *  - 0: tyhjä ruutu
-   *  - 1: ruudussa on musta nappula
-   *  - 2: ruudussa on valkoinen nappula
-   *  - 3: ruutuun on sallittua tehdä siirto
+   * Arrangement of disks on the board at a given time instant.
+   * Status numbers for squares:
+   *  - 0: empty
+   *  - 1: houses a black disc
+   *  - 2: houses a white disc
+   *  - 3: legal to make a move into
    * @typedef {Array<Array<number>>} Squares
    */
 
   /**
-   * Palauttaa Othello-pelin aloitusasetelman.
    * @param {number} boardLengthInSquares
    * @returns {Squares}
    */
@@ -465,7 +402,7 @@ class Game extends React.Component {
     const indicesForDisks = [halfway - 1, halfway];
     for (let i1 of indicesForDisks) {
       for (let i2 of indicesForDisks) {
-        squares[i1][i2] = 2 - Math.abs(i1 - i2); // alternate values
+        squares[i1][i2] = 2 - Math.abs(i1 - i2); // alternate disks between rows
       }
     }
     /* Game situations for debugging */
@@ -483,31 +420,31 @@ class Game extends React.Component {
   }
 
   /**
-   * Siirron seurauksena käännettävän nappulan sijainti pelilaudalla.
+   * Coordinates for a disc about to be flipped.
    * @typedef {Object} Flippable
-   * @property {number} i - Nappulan rivi pelilaudalla.
-   * @property {number} j - Nappulan sarake pelilaudalla.
+   *
+   * @property {number} i - row
+   * @property {number} j - column
    */
 
   /**
-   * Pelaajan siirto: mihin ruutuun siirto kohdistuu, ja mistä ruuduista
-   * vastustajan nappeja käännettäisiin.
+   * Player's move: where is the disc landing, and which opponent squares
+   * are about to be flipped.
    * @typedef {Object} Move
-   * @property {number} row - Siirron rivi pelilaudalla.
-   * @property {number} column - Siirron sarake pelilaudalla.
-   * @property {Array<Flippable>} flippables - Siirron seurauksena
-   * käännettävät vastustajan nappulat.
+   *
+   * @property {number} row - disc's landing row
+   * @property {number} column - disc's landing column
+   * @property {Array<Flippable>} flippables - discs about to be flipped as consequence of the move
    */
 
   /**
-   * Palauttaa sääntöjen mukaiset pelaajalle mahdolliset siirrot.
-   * Tarkistetaan rivit, sarakkeet ja diagonaalit.
-   * Mahdolliset siirtotilanteet:
-   *   1) Pelaajan nappula --> 1..N kpl vastustajan nappuloita --> tyhjä ruutu.
-   *   2) Tyhjä ruutu --> 1..N kpl vastustajan nappuloita --> pelaajan nappula.
-   * @param {number} player - 1: mustat, 2: valkoiset.
+   * Returns all possible legal moves for the player.
+   * Possible disc arrangements:
+   *   1) player disc --> 1..N opponent discs --> empty square
+   *   2) empty square --> 1..N opponent discs --> player disc
+   * @param {number} player - player 1 or 2
    * @param {Squares} squares
-   * @returns {Array<Move>} Pelaajan mahdolliset siirrot.
+   * @returns {Array<Move>} legal moves for the player
    */
   calculateLegalMoves(player, squares) {
     const empty = 0;
@@ -546,12 +483,10 @@ class Game extends React.Component {
   }
 
   /**
-   * Laskee ja palauttaa säännöllisiä lausekkeita vastaavat siirrot
-   * pelilaudan horisontaalisilta riveiltä.
-   * @param {Squares} squares
-   * @param {Array<RegExp>} regexes - Säännölliset lausekkeet kahdelle
-   * erilaiselle mahdolliselle siirrolle.
-   * @returns {Array<Move>}
+   * Calculates all legal moves along rows
+   * @param {Squares} squares - game situation
+   * @param {Array<RegExp>} regexes - patterns for legal moves
+   * @returns {Array<Move>} legal moves along rows
    */
   calculateMovesForAllRows(squares, regexes) {
     const moves = [];
@@ -568,29 +503,31 @@ class Game extends React.Component {
   }
 
   /**
-   * Palauttaa säännöllistä lauseketta vastaavat siirrot riviltä.
-   * Toimii identtisesti kokonaislukutaulukoille, jotka kuvastavat
-   * vaikkapa saraketta tai diagonaalista riviä.
-   * @param {Array<number>} row - Tarkistettava pelilaudan rivi.
-   * @param {number} i - Rivin indeksi pelilaudalla.
-   * @param {RegExp} regex - Siirtotyypin säännöllinen lauseke.
+   * Calculates legal moves along one row.
+   * Works identically for any integer array that represents
+   * a dimension for movement, such as row, column and diagonal.
+   * @param {Array<number>} row - row to check
+   * @param {number} i - row index on the game board
+   * @param {RegExp} regex - pattern for one possible move
    * @returns {Array<Move>}
    */
   calculateRowMoves(row, i, regex) {
     const rowStr = row.reduce((str, squareStatus) => str + squareStatus, "");
     const moves = [];
+
     let matches;
     while ((matches = regex.exec(rowStr)) !== null) {
       const pattern = matches[0];
       const jPattern = matches.index;
       let distanceToFlippable = pattern.length - 1;
       const flippables = [];
+
       while (--distanceToFlippable) {
         let jFlip = jPattern + distanceToFlippable;
         flippables.push({ i: i, j: jFlip });
       }
-      const tyhjanEtaisyys = pattern.indexOf("0");
-      const jMove = jPattern + tyhjanEtaisyys;
+      const distanceToEmptySquare = pattern.indexOf("0");
+      const jMove = jPattern + distanceToEmptySquare;
       moves.push({
         row: i,
         column: jMove,
@@ -601,11 +538,9 @@ class Game extends React.Component {
   }
 
   /**
-   * Palauttaa säännöllisiä lausekkeita vastaavat siirrot
-   * pelilaudan vertikaalisilta sarakkeilta.
-   * @param {Squares} squares
-   * @param {Array<RegExp>} regexes - Säännölliset lausekkeet kahdelle
-   * erilaiselle mahdolliselle siirrolle.
+   * Calculates legal moves along vertical columns.
+   * @param {Squares} squares - current game situation
+   * @param {Array<RegExp>} regexes - patterns for possible moves
    * @returns {Array<Move>}
    */
   calculateMovesForAllColumns(squares, regexes) {
@@ -624,8 +559,7 @@ class Game extends React.Component {
   }
 
   /**
-   * Palauttaa sarakkeen kaksiulotteisesta matriisista.
-   * @param {number} j - Sarakkeen indeksi matriisissa.
+   * @param {number} j - column index in the matrix
    * @param {Array<Array<any>>} matrix
    * @returns {Array<any>}
    */
@@ -638,19 +572,20 @@ class Game extends React.Component {
   }
 
   /**
-   * Vaihtaa siirron rivin ja sarakkeen arvot päikseen ja siirrossa
-   * käännettävien nappuloiden rivien ja sarakkeiden arvot päikseen.
+   * Swaps row and column indices for:
+   *  - move's landing square
+   *  - coordinates for all flippable disks of a move
    * @param {Move} move
-   * @returns {Move}
+   * @returns {Move} move with swapped values
    */
   swapMoveIndices(move) {
     const newFlippables = [];
     for (let flip of move.flippables) {
-      const uusi = {
+      const newFlip = {
         i: flip.j,
         j: flip.i,
       };
-      newFlippables.push(uusi);
+      newFlippables.push(newFlip);
     }
     const newMove = {
       row: move.column,
@@ -661,11 +596,10 @@ class Game extends React.Component {
   }
 
   /**
-   * Laskee ja palauttaa mahdolliset sääntöjen mukaiset siirrot
-   * pelilaudan "vasemmalta oikealle laskevista" diagonaaleista.
-   * @param {Squares} squares
-   * @param {Array<RegExp>} regexes - Säännölliset lausekkeet kahdelle
-   * erilaiselle luvalliselle siirrolle.
+   * Calculates all legal moves for game board diagonals
+   * "rising from left to right".
+   * @param {Squares} squares - game situation
+   * @param {Array<RegExp>} regexes - patterns for possible moves
    * @returns {Array<Move>}
    */
   calculateFallingDiagonalMoves(squares, regexes) {
@@ -686,18 +620,16 @@ class Game extends React.Component {
   }
 
   /**
-   * Palauttaa pelilaudan "vasemmalta oikealle laskevat" diagonaalit.
-   * Nurkissa [0,pituus-1] ja [pituus-1,0] ei voi olla siirtoa -->
-   * jätetään 2 indeksin väli. Aloitetaan siis vasemmasta ylänurkasta:
-   * Ensin siitä alaspäin, sitten siitä oikealle.
+   * Gathers diagonals as rows into a two-dimensional array.
+   * Start from upper left corner, continue downwards, then to the right.
    * @param {Squares} squares
    * @returns {Array<Array<number>>} Lista diagonaalisista riveistä.
    */
   getFallingDiagonalsAsMatrix(squares) {
     const diagonals = [];
     const length = squares.length;
-    // Nurkissa ei voi olla siirtoa --> sekä i että j käydään vain -2 asti.
-    // Ensin kerätään diagonaalit rivien mukaan.
+    // In the corners [0, length-1] and [length-1, 0] cannot contain a full move --> leave a gap of 2 indices.
+    // Start from the "almost" upper left corner, and continue downwards.
     for (let i = 0; i < length - 2; i++) {
       const diag = [];
       for (let k = 0; k < length - i; k++) {
@@ -705,7 +637,7 @@ class Game extends React.Component {
       }
       diagonals.push(diag);
     }
-    // Sitten kerätään diagonaalit sarakkeiden mukaan.
+    // Continue from the "almost" lower left corner, and continue to the right.
     for (let j = 1; j < length - 2; j++) {
       const diag = [];
       for (let k = 0; k < length - j; k++) {
@@ -910,7 +842,7 @@ class Game extends React.Component {
    * @param {Squares} squares
    * @returns {number}
    */
-  countVacantSquares(squares) {
+  countEmptySquares(squares) {
     let count = 0;
     for (let row of squares) {
       for (let square of row) {
@@ -1076,19 +1008,19 @@ class Game extends React.Component {
   }
 
   /**
-   * @typedef {Object} Tila
+   * @typedef {Object} State
    * @property {Squares} squares - Pelilauta kun mahdolliset siirrot on merkitty.
-   * @property {number} lkm1 - Mustien nappuloiden lukumäärä laudalla.
-   * @property {number} lkm2 - Valkoisten nappuloiden lukumäärä laudalla.
-   * @property {number} vapaitaRuutuja - Tyhjien ruutujen lukumäärä laudalla.
-   * @property {number} vuorossa - 1: mustat, 2: valkoiset.
+   * @property {number} count1 - Mustien nappuloiden lukumäärä laudalla.
+   * @property {number} count2 - Valkoisten nappuloiden lukumäärä laudalla.
+   * @property {number} emptySquares - Tyhjien ruutujen lukumäärä laudalla.
+   * @property {number} nextPlayer - 1: mustat, 2: valkoiset.
    * @property {Array<Move>} legalMoves - Seuraavan vuoron sallitut
    * siirrot.
-   * @property {Array<Flippable>} kaannettavat - Siirrossa käännettävät
+   * @property {Array<Flippable>} flippables - Siirrossa käännettävät
    * vastustajan nappulat.
-   * @property {?number} voittaja - Kumpi pelaaja on voittanut, vai kumpikaan.
+   * @property {?number} winner - Kumpi pelaaja on voittanut, vai kumpikaan.
    * @property {number} skippedTurns - Montako vuoroa on jätetty peräkkäin
-   * @property {boolean} [vuoroSkipattiin] - Hypättiinkö edellisen vuoron yli.
+   * @property {boolean} turnWasSkipped - Hypättiinkö edellisen vuoron yli.
    */
 
   /**
@@ -1096,8 +1028,8 @@ class Game extends React.Component {
    * @param {number} row - Laudan rivi, johon tehtiin siirto.
    * @param {number} column - Laudan sarake, johon tehtiin siirto.
    * @param {number} player - 1: mustat, 2: valkoiset.
-   * @param {Tila} state - Pelin tila ennen siirtoa.
-   * @returns {Tila} Pelin tila siirron jälkeen.
+   * @param {State} state - Pelin tila ennen siirtoa.
+   * @returns {State} Pelin tila siirron jälkeen.
    */
   getNewState(row, column, player, state) {
     const squaresCopy = this.copyMatrix(state.squares);
@@ -1120,29 +1052,32 @@ class Game extends React.Component {
       flippedSquares
     );
 
-    const newVacantSquares = this.countVacantSquares(flippedSquares);
-    const vacantSquaresLeft = 0 < newVacantSquares;
-    const noLegalmoves = newLegalMoves.length === 0;
-    const turnWillBeSkipped = noLegalmoves && vacantSquaresLeft;
-    const newSkippedTurns = turnWillBeSkipped ? ++state.skippedTurns : 0;
+    const newEmptySquares = this.countEmptySquares(flippedSquares);
+    const emptySquaresLeft = 0 < newEmptySquares;
+    const boardIsFull = !emptySquaresLeft;
 
-    const gameEnds =
-      newVacantSquares === 0 ||
-      newSkippedTurns === 2 ||
-      (this.state.turnWasSkipped && noLegalmoves);
+    const noLegalmoves = newLegalMoves.length === 0;
+    const turnWillBeSkipped = noLegalmoves && emptySquaresLeft;
+    const newSkippedTurns = turnWillBeSkipped ? ++state.skippedTurns : 0;
+    const tooManySkippedTurnsInARow = newSkippedTurns === 2;
+
+    const gameEnds = boardIsFull
+      || tooManySkippedTurnsInARow
+      || (this.state.turnWasSkipped && noLegalmoves);
+
     const newCount1 = this.countPlayerDiscs(1, flippedSquares);
     const newCount2 = this.countPlayerDiscs(2, flippedSquares);
     const winner = gameEnds
       ? this.calculateWinner(newCount1, newCount2)
       : null;
 
-    // Erikoistapaus: jos peli päättyy ennen kuin lauta on täynnä, niin
-    // voittavan pelaajan pisteisiin lisätään tyhjien ruutujen lkm.
+    // Empty squares are added to winner's total
     const count1Augmented =
-      winner === 1 ? newCount1 + newVacantSquares : newCount1;
+      winner === 1 ? newCount1 + newEmptySquares : newCount1;
     const count2Augmented =
-      winner === 2 ? newCount2 + newVacantSquares : newCount2;
+      winner === 2 ? newCount2 + newEmptySquares : newCount2;
 
+    // If opponent has no legal moves, current player continues
     const nextPlayerForReal = noLegalmoves ? player : nextPlayer;
 
     const markedSquares = this.markLegalSquares(
@@ -1154,7 +1089,7 @@ class Game extends React.Component {
       squares: markedSquares,
       count1: count1Augmented,
       count2: count2Augmented,
-      vacantSquares: newVacantSquares,
+      emptySquares: newEmptySquares,
       nextPlayer: nextPlayerForReal,
       skippedTurns: newSkippedTurns,
       legalMoves: newLegalMoves,
@@ -1188,12 +1123,12 @@ class Game extends React.Component {
   }
 
   /**
-   * Laskee kumpi pelaaja voitti, vai tuliko tasapeli:
-   *    - 0: tuli tasapeli
-   *    - 1: mustilla pelaava voitti
-   *    - 2: valkoisilla pelaava voitti
-   * @param {number} count1 - Mustien nappuloiden lukumäärä pelilaudalla.
-   * @param {number} count2 - Valkoisten nappuloiden lukumäärä pelilaudalla.
+   * Who won, or was it a draw?
+   *    - 0: draw
+   *    - 1: black disks won
+   *    - 2: white disks won
+   * @param {number} count1 - number of black disks on the board
+   * @param {number} count2 - number of white disks on the board
    */
   calculateWinner(count1, count2) {
     if (count1 < count2) {
@@ -1210,9 +1145,9 @@ class Game extends React.Component {
     return (
       <div
         id="div-pelialue"
-        // Jos halutaan että touch toimii koko pelialueella eikä vain laudalla.
-        /* onTouchMove={this.kasitteleTouchMove} //
-        onTouchEnd={this.kasitteleTouchEnd} */
+        // If we want touch to work on the entire game area, not only on board:
+        /* onTouchMove={this.handleTouchMove} //
+        onTouchEnd={this.handleTouchEnd} */
       >
         <InfoArea
           name1={this.props.name1}
@@ -1253,9 +1188,6 @@ class Game extends React.Component {
   }
 }
 
-/**
- * Komponentti pelaajien tiedoille ja raahausnappuloille.
- */
 class InfoArea extends React.Component {
   constructor(props) {
     super(props);
@@ -1298,10 +1230,6 @@ class InfoArea extends React.Component {
   }
 }
 
-/**
- * Komponentti pelaajan nimelle ja raahausnappulalle.
- * @param {Object} props
- */
 function PlayersDraggableDisc(props) {
   const isOpponentsTurn = props.player !== props.nextPlayer;
   const gameOver = props.winner != null;
@@ -1325,10 +1253,6 @@ function PlayersDraggableDisc(props) {
   );
 }
 
-/**
- * Komponentti pelin pistenäytölle.
- * @param {Object} props
- */
 function PointsDisplay(props) {
   const highlight1 = props.winner === 1 ? "korostettu" : "";
   const highlight2 = props.winner === 2 ? "korostettu" : "";
@@ -1358,7 +1282,7 @@ function PointsDisplay(props) {
 }
 
 /**
- * Komponentti raahattavalle pelaajan nappulalle.
+ * Player's draggable disk to help mimic a real board game.
  */
 class DraggableDisk extends React.Component {
   constructor(props) {
@@ -1367,16 +1291,10 @@ class DraggableDisk extends React.Component {
     this.handleTouchStart = this.handleTouchStart.bind(this);
   }
 
-  /**
-   * @param {Object} event
-   */
   handleDragStart(event) {
     event.dataTransfer.effectAllowed = "all";
   }
 
-  /**
-   * @param {Object} event
-   */
   handleTouchStart(event) {
     this.props.onTouchStart(event);
   }
@@ -1398,9 +1316,6 @@ class DraggableDisk extends React.Component {
   }
 }
 
-/**
- * @param {Object} props
- */
 function Disk(props) {
   const squareSize = parseInt(props.squareSize);
   const svgClass = props.isHidden ? "piilotettu" : "";
@@ -1440,10 +1355,10 @@ class CommentatorText extends React.Component {
   }
 
   /**
-   * Palauttaa pelin tilannetta koskevan selostustekstin.
-   * @param {number} nextPlayer - 1: mustat, 2: valkoiset.
-   * @param {boolean} turnWasSkipped - Jätettiinkö äsken yksi vuoro väliin.
-   * @param {?number} winner - Kumpi voitti, vai voittiko kumpikaan.
+   * Commentary text about the game situation.
+   * @param {number} nextPlayer - 1 or 2
+   * @param {boolean} turnWasSkipped
+   * @param {?number} winner
    * @returns {string}
    */
   getCommentary(nextPlayer, turnWasSkipped, winner) {
@@ -1455,9 +1370,9 @@ class CommentatorText extends React.Component {
   }
 
   /**
-   * Palauttaa tekstin siitä, kumpi pelaaja on seuraavaksi vuorossa.
-   * @param {number} nextPlayer - 1: mustat, 2: valkoiset.
-   * @param {boolean} turnWasSkipped - Jätettiinkö äsken yksi vuoro väliin.
+   * Who is the next player?
+   * @param {number} nextPlayer - 1 or 2
+   * @param {boolean} turnWasSkipped
    * @returns {string}
    */
   getNextPlayerText(nextPlayer, turnWasSkipped) {
@@ -1469,9 +1384,9 @@ class CommentatorText extends React.Component {
   }
 
   /**
-   * Palauttaa tekstin siitä, kumpi pelaaja voitti, vai tuliko tasapeli.
-   * @param {number} winner - Kumpi voitti, vai voittiko kumpikaan.
-   * @returns {string}
+   * Who won, or is the result a draw?
+   * @param {number} winner
+   * @returns {string|null}
    */
   getWinnerText(winner) {
     if (0 < winner) {
@@ -1498,15 +1413,12 @@ class CommentatorText extends React.Component {
   }
 }
 
-/**
- * Komponentti pelilaudalle ruutuineen ja nappuloineen.
- */
 class Board extends React.Component {
   /**
-   * Palauttaa, kuuluuko ruutu siirron valtaamiin nappuloihin.
-   * @param {number} i - Nappulan ruudun rivi pelilaudalla.
-   * @param {number} j - Nappulan ruudun sarake pelilaudalla.
-   * @param {Array<Flippable>} flippables - Siirrossa käännettävät nappulat.
+   * Is square potentially flipped by the move?
+   * @param {number} i - row
+   * @param {number} j - column
+   * @param {Array<Flippable>} flippables - squares potentially flipped by the move
    * @returns {boolean}
    */
   isSquareFlippable(i, j, flippables) {
@@ -1579,7 +1491,7 @@ class Square extends React.Component {
   }
 
   handleDragEnter(event) {
-    // Liitetään tapahtumaan tieto siitä, millaiseen ruutuun saavuttiin.
+    // attach information about which kind of square we landed into.
     const marking = this.props.marking;
     this.props.onDragEnter(event, marking);
   }
