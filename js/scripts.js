@@ -1,15 +1,10 @@
 /** @format
- *
- * TIEA2120-kurssin bonustehtävä: Othello React-sovelluksena.
  * @author Juho Kettunen jupekett
  */
 
-// Tiedostoni on formatoitu Prettier-lisäosalla, eli aivan kaikki
-// asetteluratkaisut eivät ole optimaalisia ennen kuin opin konffaamaan sitä.
-
 /* global React */
 /* global ReactDOM */
-'use strict';
+"use strict";
 
 /*
  * Bonustehtävän vaatimukset:
@@ -50,9 +45,9 @@ class App extends React.Component {
   constructor(props) {
     super(props);
     this.state = {
-      nakyma: 'asetukset',
-      nimi1: '',
-      nimi2: '',
+      nakyma: "asetukset",
+      nimi1: "",
+      nimi2: "",
       laudanKoko: 8, // Ruutua per laudan sivu.
       ruudunKoko: 80, // Pikseliä. Korvataan mounttaamisen jälkeen.
       ikkunanLeveys: 768, // Pikseliä. Korvataan mounttaamisen jälkeen.
@@ -66,11 +61,11 @@ class App extends React.Component {
 
   componentDidMount() {
     this.kasitteleResize();
-    window.addEventListener('resize', this.kasitteleResize);
+    window.addEventListener("resize", this.kasitteleResize);
   }
 
-  componentWillUnMount() {
-    window.removeEventListener('resize', this.kasitteleResize);
+  componentWillUnmount() {
+    window.removeEventListener("resize", this.kasitteleResize);
   }
 
   /**
@@ -128,7 +123,7 @@ class App extends React.Component {
    * @param {Object} event - Asetuksiin-buttonin klikkaustapahtuma.
    */
   kasitteleAsetuksiinClick(event) {
-    this.setState({ nakyma: 'asetukset' });
+    this.setState({ nakyma: "asetukset" });
   }
 
   /**
@@ -139,11 +134,11 @@ class App extends React.Component {
   kasitteleNimenBlur(event) {
     const input = event.target;
 
-    if (input.value.trim() === '') {
-      input.setCustomValidity('Nimi ei voi olla tyhjä.');
+    if (input.value.trim() === "") {
+      input.setCustomValidity("Nimi ei voi olla tyhjä.");
       input.reportValidity();
     } else if (this.state.nimi1.trim() === this.state.nimi2.trim()) {
-      input.setCustomValidity('Pelaajien nimien ei kannata olla samat.');
+      input.setCustomValidity("Pelaajien nimien ei kannata olla samat.");
       input.reportValidity();
     }
   }
@@ -155,16 +150,16 @@ class App extends React.Component {
   kasitteleLomakeChange(event) {
     const input = event.target;
     const sanitointiRegex = /[`"'\[\]\\\/]/;
-    input.setCustomValidity('');
+    input.setCustomValidity("");
 
     switch (input.type) {
-      case 'range': {
+      case "range": {
         this.setState({ laudanKoko: +input.value });
         break;
       }
-      case 'text': {
+      case "text": {
         if (sanitointiRegex.test(input.value)) {
-          input.setCustomValidity('Jotkin erikoismerkit eivät ole sallittuja.');
+          input.setCustomValidity("Jotkin erikoismerkit eivät ole sallittuja.");
           input.reportValidity();
         } else {
           this.setState({ [input.id]: input.value });
@@ -193,7 +188,7 @@ class App extends React.Component {
     event.preventDefault();
     const ruudunKoko = this.annaRuudunKoko();
     this.setState({
-      nakyma: 'peli',
+      nakyma: "peli",
       nimi1: this.state.nimi1.trim(),
       nimi2: this.state.nimi2.trim(),
       ruudunKoko: ruudunKoko,
@@ -203,9 +198,9 @@ class App extends React.Component {
   render() {
     /* jshint ignore:start */
     const taustanLuokka =
-      this.state.nakyma === 'asetukset' ? 'asetusten-tausta' : 'pelin-tausta';
+      this.state.nakyma === "asetukset" ? "asetusten-tausta" : "pelin-tausta";
     const nakyma =
-      this.state.nakyma === 'asetukset' ? (
+      this.state.nakyma === "asetukset" ? (
         <Asetukset
           nimi1={this.state.nimi1}
           nimi2={this.state.nimi2}
@@ -259,7 +254,7 @@ class Otsikkorivi extends React.Component {
       <div id="div-otsikkorivi">
         <button
           id="button-asetukset"
-          className={this.props.nakyma === 'asetukset' ? 'piilotettu' : ''}
+          className={this.props.nakyma === "asetukset" ? "piilotettu" : ""}
           onClick={this.kasitteleAsetuksiinClick}
         >
           Asetuksiin
@@ -373,14 +368,14 @@ class Nimikentta extends React.Component {
       <div className="div-nimikentta">
         <label
           className="label-nimikentta"
-          htmlFor={'nimi' + this.props.pelaaja}
+          htmlFor={"nimi" + this.props.pelaaja}
         >
-          {'Pelaajan ' + this.props.pelaaja + ' nimi:'}
+          {"Pelaajan " + this.props.pelaaja + " nimi:"}
         </label>
         <input
           type="text"
           className="input-text"
-          id={'nimi' + this.props.pelaaja}
+          id={"nimi" + this.props.pelaaja}
           value={this.props.arvo}
           required
           onBlur={this.kasitteleBlur}
@@ -414,7 +409,7 @@ class LaudanKokoSlider extends React.Component {
       /* jshint ignore:start */
       <div className="div-slider">
         <label htmlFor="laudanKoko">Pelilaudan koko: </label>
-        <p id="p-slider">{this.props.arvo + 'x' + this.props.arvo}</p>
+        <p id="p-slider">{this.props.arvo + "x" + this.props.arvo}</p>
         <input
           type="range"
           min={this.props.min}
@@ -549,10 +544,10 @@ class Peli extends React.Component {
     const vastus = pelaaja === 1 ? 2 : 1;
 
     const regexpit = [];
-    const regexStr1 = '' + pelaaja + '[' + vastus + ']+' + tyhja;
-    const regexStr2 = '' + tyhja + '[' + vastus + ']+' + pelaaja;
-    regexpit.push(new RegExp(regexStr1, 'g'));
-    regexpit.push(new RegExp(regexStr2, 'g'));
+    const regexStr1 = "" + pelaaja + "[" + vastus + "]+" + tyhja;
+    const regexStr2 = "" + tyhja + "[" + vastus + "]+" + pelaaja;
+    regexpit.push(new RegExp(regexStr1, "g"));
+    regexpit.push(new RegExp(regexStr2, "g"));
 
     const sallitutSiirrot = [];
     const riviSiirrot = this.annaKaikkienRivienSiirrot(ruudut, regexpit);
@@ -612,7 +607,7 @@ class Peli extends React.Component {
    * @returns {Array<Siirto>}
    */
   annaRivinSiirrot(rivi, i, regex) {
-    const riviStr = rivi.reduce((mjono, alkio) => mjono + alkio, '');
+    const riviStr = rivi.reduce((mjono, alkio) => mjono + alkio, "");
     const siirrot = [];
     let osumat;
     while ((osumat = regex.exec(riviStr)) !== null) {
@@ -624,7 +619,7 @@ class Peli extends React.Component {
         let jKaanto = jHahmo + kaannettavanEtaisyys;
         kaannettavat.push({ i: i, j: jKaanto });
       }
-      const tyhjanEtaisyys = hahmo.indexOf('0');
+      const tyhjanEtaisyys = hahmo.indexOf("0");
       const jSiirto = jHahmo + tyhjanEtaisyys;
       siirrot.push({
         rivi: i,
@@ -859,6 +854,7 @@ class Peli extends React.Component {
    * @param {Siirto} siirto
    * @param {number} k - Diagonaalin indeksi nousevien diagonaalien taulukossa.
    * @param {number} lkm - Diagonaalirivien lukumäärä.
+   * @param {number} laudanPituus - Laudan sivun pituus
    * @returns {Siirto} Siirto, jonka indeksit ja sarakkeet ovat nyt luettavissa
    * suoraan pelilaudan i-j-koordinaatteina.
    */
@@ -983,8 +979,8 @@ class Peli extends React.Component {
     }
     const kohde = ruutu ? ruutu : event.target;
     const id = kohde.id; // muotoa r12s5
-    const rIndeksi = id.indexOf('r') + 1;
-    const sIndeksi = id.indexOf('s') + 1;
+    const rIndeksi = id.indexOf("r") + 1;
+    const sIndeksi = id.indexOf("s") + 1;
     const riviStr = id.substring(rIndeksi, sIndeksi);
     const rivi = parseInt(riviStr);
     const sarakeStr = id.substring(sIndeksi);
@@ -1033,13 +1029,12 @@ class Peli extends React.Component {
     const x = event.touches[0].pageX;
     const y = event.touches[0].pageY;
     let kohde = document.elementFromPoint(x, y);
-    if (kohde == null || kohde.id[0] !== 'r') {
+    if (kohde == null || kohde.id[0] !== "r") {
       this.setState({
         kaannettavat: [],
         kosketusX: x,
         kosketusY: y,
       });
-      return;
     } else {
       // Ollaan ruudun päällä.
       this.setState({ kosketusX: x, kosketusY: y });
@@ -1065,7 +1060,7 @@ class Peli extends React.Component {
     const y = this.state.kosketusY;
     const kohde = document.elementFromPoint(x, y);
     // Ainoastaan ruutuun saa pudottaa, ja niiden id on muotoa 'r2s9'
-    if (kohde == null || kohde.id[0] !== 'r') {
+    if (kohde == null || kohde.id[0] !== "r") {
       return;
     }
     const rivi = +kohde.dataset.rivi;
@@ -1169,8 +1164,7 @@ class Peli extends React.Component {
     const lkm2Korjattu =
       voittaja === 2 ? lkm2Uusi + vapaitaRuutujaUusi : lkm2Uusi;
 
-    const vuoroJaaValiin = eiMahdollisiaSiirtoja;
-    const seuraavaPelaajaOikeasti = vuoroJaaValiin ? pelaaja : seuraavaPelaaja;
+    const seuraavaPelaajaOikeasti = eiMahdollisiaSiirtoja ? pelaaja : seuraavaPelaaja;
     const ruudutMerkitty = this.merkitseSallitutRuudut(
       sallitutSiirrotUusi,
       ruudutKaannetty
@@ -1236,7 +1230,7 @@ class Peli extends React.Component {
       <div
         id="div-pelialue"
         // Jos halutaan että touch toimii koko pelialueella eikä vain laudalla.
-        /* onTouchMove={this.kasitteleTouchMove} // 
+        /* onTouchMove={this.kasitteleTouchMove} //
         onTouchEnd={this.kasitteleTouchEnd} */
       >
         <Tietoalue
@@ -1331,13 +1325,13 @@ function PelaajanRaahausnappula(props) {
   const onVastustajanVuoro = props.pelaaja !== props.vuorossa;
   const peliPaattyi = props.voittaja != null;
   const onPiilotettu = onVastustajanVuoro || peliPaattyi;
-  const tamaPelaajaVoitti = props.pelaaja == props.voittaja;
-  const tekstinLuokka = tamaPelaajaVoitti ? 'korostettu' : '';
+  const tamaPelaajaVoitti = props.pelaaja === props.voittaja;
+  const tekstinLuokka = tamaPelaajaVoitti ? "korostettu" : "";
   const nappulanKoko = props.ikkunanLeveys <= 600 ? 50 : 80; // Hardkoodattu
 
   return (
     /* jshint ignore:start */
-    <div className={'div-pelaajan-tiedot' + props.pelaaja}>
+    <div className={"div-pelaajan-tiedot" + props.pelaaja}>
       <p className={tekstinLuokka}>{props.nimi}</p>
       <NappulaDrag
         pelaaja={props.pelaaja}
@@ -1355,8 +1349,8 @@ function PelaajanRaahausnappula(props) {
  * @param {Object} props
  */
 function Pistenaytto(props) {
-  const korostus1 = props.voittaja === 1 ? 'korostettu' : '';
-  const korostus2 = props.voittaja === 2 ? 'korostettu' : '';
+  const korostus1 = props.voittaja === 1 ? "korostettu" : "";
+  const korostus2 = props.voittaja === 2 ? "korostettu" : "";
   return (
     /* jshint ignore:start */
     <table>
@@ -1397,7 +1391,7 @@ class NappulaDrag extends React.Component {
    * @param {Object} event
    */
   kasitteleDragStart(event) {
-    event.dataTransfer.effectAllowed = 'all';
+    event.dataTransfer.effectAllowed = "all";
   }
 
   /**
@@ -1431,12 +1425,12 @@ class NappulaDrag extends React.Component {
  */
 function Nappula(props) {
   const ruudunKoko = parseInt(props.ruudunKoko);
-  const svgLuokka = props.onPiilotettu ? 'piilotettu' : '';
+  const svgLuokka = props.onPiilotettu ? "piilotettu" : "";
   let circleLuokka;
   if (props.onKaannettava) {
-    circleLuokka = 'circle-kaannettava';
+    circleLuokka = "circle-kaannettava";
   } else {
-    circleLuokka = props.pelaaja === 1 ? 'circle-pelaaja1' : 'circle-pelaaja2';
+    circleLuokka = props.pelaaja === 1 ? "circle-pelaaja1" : "circle-pelaaja2";
   }
   return (
     /* jshint ignore:start */
@@ -1492,10 +1486,10 @@ class Selostusteksti extends React.Component {
    * @returns {string}
    */
   annaVuorossaTeksti(vuorossa, vuoroSkipattiin) {
-    const nimi = this.props['nimi' + vuorossa];
+    const nimi = this.props["nimi" + vuorossa];
     const teksti = vuoroSkipattiin
-      ? 'Ei sallittuja siirtoja, ' + nimi + ' jatkaa'
-      : 'Vuorossa: ' + nimi;
+      ? "Ei sallittuja siirtoja, " + nimi + " jatkaa"
+      : "Vuorossa: " + nimi;
     return teksti;
   }
 
@@ -1506,10 +1500,10 @@ class Selostusteksti extends React.Component {
    */
   annaVoittajaTeksti(voittaja) {
     if (0 < voittaja) {
-      let voittajanNimi = this.props['nimi' + voittaja];
-      return voittajanNimi + ' voitti!';
+      let voittajanNimi = this.props["nimi" + voittaja];
+      return voittajanNimi + " voitti!";
     } else if (voittaja === 0) {
-      return 'Tasapeli!';
+      return "Tasapeli!";
     } else {
       return null;
     }
@@ -1543,7 +1537,7 @@ class Lauta extends React.Component {
   onkoRuutuKaannettava(i, j, kaannettavat) {
     let onKaannettava = false;
     for (let valtaus of kaannettavat) {
-      if (valtaus.i == i && valtaus.j == j) {
+      if (valtaus.i === i && valtaus.j === j) {
         onKaannettava = true;
         break;
       }
@@ -1565,7 +1559,7 @@ class Lauta extends React.Component {
         /* jshint ignore:start */
         const ruutu = (
           <Ruutu
-            key={'r' + i + 's' + j}
+            key={"r" + i + "s" + j}
             rivi={i}
             sarake={j}
             koko={ruudunKoko}
@@ -1589,7 +1583,7 @@ class Lauta extends React.Component {
         id="lauta"
         style={{
           gridTemplateColumns:
-            'repeat(' + laudanKoko + ', ' + ruudunKoko + 'px)',
+            "repeat(" + laudanKoko + ", " + ruudunKoko + "px)",
         }}
       >
         {ruudut}
@@ -1630,14 +1624,12 @@ class Ruutu extends React.Component {
    */
   kasitteleDragOver(event) {
     event.preventDefault();
-    event.dataTransfer.dropEffect = 'copy';
+    event.dataTransfer.dropEffect = "copy";
   }
 
   /**
    * Käsittelee ruudun drop-tapahtuman.
    * @param {Object} event
-   * @param {number} rivi - Ruudun rivi pelilaudalla.
-   * @param {number} sarake - Ruudun sarake pelilaudalla.
    */
   kasitteleDrop(event) {
     event.preventDefault();
@@ -1662,6 +1654,7 @@ class Ruutu extends React.Component {
   kasitteleTouchMove(event) {
     this.props.onTouchMove(event);
   }
+
   /**
    *
    * Käsittelee ruudun touchend-tapahtuman.
@@ -1682,7 +1675,7 @@ class Ruutu extends React.Component {
     const sallittu = 3;
 
     let nappula;
-    let luokkaSallittu = '';
+    let luokkaSallittu = "";
     if (merkinta === tyhja) {
       nappula = null;
     } else if (merkinta === pelaaja1 || merkinta === pelaaja2) {
@@ -1694,23 +1687,23 @@ class Ruutu extends React.Component {
         />
       );
     } else if (merkinta === sallittu) {
-      luokkaSallittu = ' sallittu';
+      luokkaSallittu = " sallittu";
     }
     const dimensiot = {
-      width: ruudunKoko + 'px',
-      height: ruudunKoko + 'px',
+      width: ruudunKoko + "px",
+      height: ruudunKoko + "px",
     };
     const rivi = this.props.rivi;
     const sarake = this.props.sarake;
 
     return (
       <div
-        id={'r' + rivi + 's' + sarake}
+        id={"r" + rivi + "s" + sarake}
         data-merkinta={merkinta}
         data-rivi={rivi}
         data-sarake={sarake}
         style={dimensiot}
-        className={'ruutu' + luokkaSallittu}
+        className={"ruutu" + luokkaSallittu}
         onDragEnter={this.kasitteleDragEnter}
         onDragOver={this.kasitteleDragOver}
         onDrop={this.kasitteleDrop}
@@ -1726,5 +1719,5 @@ class Ruutu extends React.Component {
 }
 
 /* jshint ignore:start */
-ReactDOM.render(<App />, document.getElementById('root'));
+ReactDOM.render(<App />, document.getElementById("root"));
 /* jshint ignore:end */
