@@ -1,3 +1,5 @@
+// noinspection JSUnresolvedVariable
+
 /** @format
  * @author Juho Kettunen jupekett
  */
@@ -367,7 +369,7 @@ class Game extends React.Component {
     this.handleTouchStart = this.handleTouchStart.bind(this);
     this.handleTouchMove = this.handleTouchMove.bind(this);
     this.handleTouchEnd = this.handleTouchEnd.bind(this);
-    this.updateTouch = this.updateTouch.bind(this);
+    this.updateTouchPosition = this.updateTouchPosition.bind(this);
     this.calculateWinner = this.calculateWinner.bind(this);
     this.flipConqueredDisks = this.flipConqueredDisks.bind(this);
     this.markLegalSquares = this.markLegalSquares.bind(this);
@@ -414,7 +416,13 @@ class Game extends React.Component {
       [2, 2, 2, 2, 2, 2],
       [2, 2, 2, 2, 3, 3],
     ];
-    return squares6x6; */
+    const squares4x4 = [
+      [2,2,2,0],
+      [1,1,1,0],
+      [0,1,1,0],
+      [0,0,1,0],
+    ]
+    return squares4x4; */
 
     return squares;
   }
@@ -448,11 +456,11 @@ class Game extends React.Component {
    */
   calculateLegalMoves(player, squares) {
     const empty = 0;
-    const adversary = player === 1 ? 2 : 1;
+    const opponent = player === 1 ? 2 : 1;
 
     const regexes = [];
-    const regexStr1 = `${player}[${adversary}]${empty}`;
-    const regexStr2 = "" + empty + "[" + adversary + "]+" + player;
+    const regexStr1 = `${player}[${opponent}]+${empty}`;
+    const regexStr2 = `${empty}[${opponent}]+${player}`;
     regexes.push(new RegExp(regexStr1, "g"));
     regexes.push(new RegExp(regexStr2, "g"));
 
@@ -461,10 +469,12 @@ class Game extends React.Component {
     for (let move of rowMoves) {
       legalMoves.push(move);
     }
+
     const columnMoves = this.calculateMovesForAllColumns(squares, regexes);
     for (let move of columnMoves) {
       legalMoves.push(move);
     }
+
     const fallingDiagonalMoves = this.calculateFallingDiagonalMoves(
       squares,
       regexes
@@ -472,6 +482,7 @@ class Game extends React.Component {
     for (let move of fallingDiagonalMoves) {
       legalMoves.push(move);
     }
+
     const risingDiagonalMoves = this.calculateRisingDiagonalMoves(
       squares,
       regexes
@@ -479,6 +490,7 @@ class Game extends React.Component {
     for (let move of risingDiagonalMoves) {
       legalMoves.push(move);
     }
+
     return legalMoves;
   }
 
@@ -492,8 +504,10 @@ class Game extends React.Component {
     const moves = [];
     for (let i = 0; i < squares.length; i++) {
       let row = squares[i];
+
       for (let re of regexes) {
         let rowMoves = this.calculateRowMoves(row, i, re);
+
         for (let move of rowMoves) {
           moves.push(move);
         }
@@ -528,6 +542,7 @@ class Game extends React.Component {
       }
       const distanceToEmptySquare = pattern.indexOf("0");
       const jMove = jPattern + distanceToEmptySquare;
+
       moves.push({
         row: i,
         column: jMove,
@@ -545,10 +560,13 @@ class Game extends React.Component {
    */
   calculateMovesForAllColumns(squares, regexes) {
     const moves = [];
+
     for (let j = 0; j < squares.length; j++) {
       const column = this.getColumnFromMatrix(j, squares);
+
       for (let re of regexes) {
         const columnMoves = this.calculateRowMoves(column, j, re);
+
         for (let move of columnMoves) {
           move = this.swapMoveIndices(move);
           moves.push(move);
@@ -597,7 +615,7 @@ class Game extends React.Component {
 
   /**
    * Calculates all legal moves for game board diagonals
-   * "rising from left to right".
+   * "falling from left to right".
    * @param {Squares} squares - game situation
    * @param {Array<RegExp>} regexes - patterns for possible moves
    * @returns {Array<Move>}
@@ -606,12 +624,15 @@ class Game extends React.Component {
     const moves = [];
     const diagonals = this.getFallingDiagonalsAsMatrix(squares);
     const count = diagonals.length;
-    for (let k = 0; k < diagonals.length; k++) {
-      const diag = diagonals[k];
+
+    for (let i = 0; i < diagonals.length; i++) {
+      const diag = diagonals[i];
+
       for (let re of regexes) {
-        const diagonalMoves = this.calculateRowMoves(diag, k, re);
+        const diagonalMoves = this.calculateRowMoves(diag, i, re);
+
         for (let move of diagonalMoves) {
-          move = this.transformFallingDiagonalIndices(move, k, count);
+          move = this.transformFallingDiagonalIndices(move, i, count);
           moves.push(move);
         }
       }
@@ -623,53 +644,59 @@ class Game extends React.Component {
    * Gathers diagonals as rows into a two-dimensional array.
    * Start from upper left corner, continue downwards, then to the right.
    * @param {Squares} squares
-   * @returns {Array<Array<number>>} Lista diagonaalisista riveistä.
+   * @returns {Array<Array<number>>}
    */
   getFallingDiagonalsAsMatrix(squares) {
     const diagonals = [];
     const length = squares.length;
+
     // In the corners [0, length-1] and [length-1, 0] cannot contain a full move --> leave a gap of 2 indices.
     // Start from the "almost" upper left corner, and continue downwards.
     for (let i = 0; i < length - 2; i++) {
       const diag = [];
+
       for (let k = 0; k < length - i; k++) {
         diag.push(squares[i + k][k]);
       }
       diagonals.push(diag);
     }
+
     // Continue from the "almost" lower left corner, and continue to the right.
     for (let j = 1; j < length - 2; j++) {
       const diag = [];
+
       for (let k = 0; k < length - j; k++) {
         diag.push(squares[k][j + k]);
       }
       diagonals.push(diag);
     }
+
     return diagonals;
   }
 
   /**
-   * Muuntaa "vasemmalta oikealle laskevan" diagonaalin mukaisesti tapahtuvan
-   * siirron ja siirrossa käännettävien nappuloiden rivien ja sarakkeiden
-   * indeksit takaisin pelilaudan i-j-koordinaatteihin.
-   * Diagonaalin indeksistä voi päätellä sen sijainnin laudalla:
-   * ensin kerättiin diagonaalit keskiviivasta alaspäin (rivejä pitkin), sitten
-   * keskiviivasta oikealle (sarakkeita pitkin).
+   * Transforms the virtual diagonal "falling from left to right" coordinates
+   * back to actual board coordinates i and j.
+   *
+   * Diagonal's actual position on the board can be deduced from its index:
+   * first we collected diagonals downwards from the boards bisecting line (along the rows),
+   * then to the right from the bisecting line (along columns).
    * @param {Move} move
-   * @param {number} k - Diagonaalin indeksi laskevien diagonaalien taulukossa.
-   * @param {number} count - Diagonaalirivien lukumäärä.
-   * @returns {Move} Siirto, jonka indeksit ja sarakkeet ovat nyt luettavissa
-   * suoraan pelilaudan i-j-koordinaatteina.
+   * @param {number} indexOfDiagonal - index of the processed diagonal in its host array
+   * @param {number} numberOfDiagonals
+   * @returns {Move} new move whose coordinates are human-readable as actual board coordinates.
    */
-  transformFallingDiagonalIndices(move, k, count) {
+  transformFallingDiagonalIndices(move, indexOfDiagonal, numberOfDiagonals) {
     let iOffset = 0;
     let jOffset = 0;
-    const halfway = count / 2;
-    const moveAlongColumns = halfway < k;
+    const halfway = numberOfDiagonals / 2;
+    const moveAlongColumns = halfway < indexOfDiagonal;
+
     if (moveAlongColumns) {
-      iOffset = -k;
-      jOffset = k - Math.floor(halfway);
+      iOffset = -indexOfDiagonal;
+      jOffset = indexOfDiagonal - Math.floor(halfway);
     }
+
     const newFlippables = [];
     for (let flip of move.flippables) {
       const newFlip = {
@@ -678,6 +705,7 @@ class Game extends React.Component {
       };
       newFlippables.push(newFlip);
     }
+
     const newMove = {
       row: move.row + move.column + iOffset,
       column: move.column + jOffset,
@@ -687,21 +715,23 @@ class Game extends React.Component {
   }
 
   /**
-   * Laskee ja palauttaa mahdolliset sääntöjen mukaiset siirrot
-   * pelilaudan "vasemmalta oikealle nousevista" diagonaaleista.
-   * @param {Squares} squares
-   * @param {Array<RegExp>} regexes - Säännölliset lausekkeet kahdelle
-   * erilaiselle luvalliselle siirrolle.
+   * Calculates all legal moves for game board diagonals
+   * "rising from left to right".
+   * @param {Squares} squares - game situation
+   * @param {Array<RegExp>} regexes - patterns for possible moves
    * @returns {Array<Move>}
    */
   calculateRisingDiagonalMoves(squares, regexes) {
     const moves = [];
     const diagonals = this.getRisingDiagonalsAsMatrix(squares);
     const count = diagonals.length;
+
     for (let k = 0; k < diagonals.length; k++) {
       const diag = diagonals[k];
+
       for (let re of regexes) {
         const diagonalMoves = this.calculateRowMoves(diag, k, re);
+
         for (let move of diagonalMoves) {
           move = this.transformRisingDiagonalIndices(
             move,
@@ -717,27 +747,30 @@ class Game extends React.Component {
   }
 
   /**
-   * Palauttaa pelilaudan "vasemmalta oikealle nousevat" diagonaalit.
-   * Nurkissa [0,0] ja [pituus-1,pituus-1] ei voi olla siirtoa -->
-   * jätetään 2 indeksin väli. Aloitetaan siis vasemmasta alanurkasta:
-   * Ensin siitä ylöspäin, sitten siitä oikealle.
+   * Gathers diagonals as rows into a two-dimensional array.
+   * Start from lower left corner, continue upwards, then to the right.
    * @param {Squares} squares
-   * @returns {Array<Array<number>>} Lista diagonaalisista riveistä.
+   * @returns {Array<Array<number>>}
    */
   getRisingDiagonalsAsMatrix(squares) {
     const diagonals = [];
     const length = squares.length;
-    // Ensin kerätään diagonaalit rivien mukaan.
+
+    // In the corners [0,0] and [length-1, length-1] cannot contain a full move --> leave a gap of 2 indices.
+    // Start from "almost" left lower corner, and continue upwards
     for (let i = length - 1; 1 < i; i--) {
       const diag = [];
+
       for (let k = 0; k < i + 1; k++) {
         diag.push(squares[i - k][k]);
       }
       diagonals.push(diag);
     }
-    // Sitten kerätään diagonaalit sarakkeiden mukaan.
+
+    // Continue from "almost" upper left corner, and continue to the right
     for (let j = 1; j < length - 2; j++) {
       const diag = [];
+
       for (let k = 0; k < length - j; k++) {
         diag.push(squares[length - 1 - k][j + k]);
       }
@@ -747,28 +780,30 @@ class Game extends React.Component {
   }
 
   /**
-   * Muuntaa "vasemmalta oikealle nousevan" diagonaalin mukaisesti tapahtuvan
-   * siirron ja siirrossa käännettävien nappuloiden rivien ja sarakkeiden
-   * indeksit takaisin pelilaudan i-j-koordinaatteihin.
-   * Diagonaalin indeksistä voi päätellä sen sijainnin laudalla:
-   * Ensin kerättiin diagonaalit nurkasta [pituus-1,0] ylöspäin eli rivejä
-   * pitkin, sitten samasta nurkasta oikealle eli sarakkeita pitkin.
+   * Transforms the virtual diagonal "rising from left to right" coordinates
+   * back to actual board coordinates i and j.
+   *
+   * Diagonal's actual position on the board can be deduced from its index:
+   * first we collected diagonals from corner [length-1, 0] upwards, which is along the rows.
+   * Then from the same corner to the right, which is along the columns
+   * then to the right from the bisecting line (along columns).
    * @param {Move} move
-   * @param {number} k - Diagonaalin indeksi nousevien diagonaalien taulukossa.
-   * @param {number} count - Diagonaalirivien lukumäärä.
-   * @param {number} boardLength - Laudan sivun pituus
-   * @returns {Move} Siirto, jonka indeksit ja sarakkeet ovat nyt luettavissa
-   * suoraan pelilaudan i-j-koordinaatteina.
+   * @param {number} indexOfDiagonal
+   * @param {number} numberOfDiagonals
+   * @param {number} boardLength
+   * @returns {Move} new move whose coordinates are human-readable as actual board coordinates.
    */
-  transformRisingDiagonalIndices(move, k, count, boardLength) {
-    let iOffset = boardLength - 1 - 2 * k;
+  transformRisingDiagonalIndices(move, indexOfDiagonal, numberOfDiagonals, boardLength) {
+    let iOffset = boardLength - 1 - 2 * indexOfDiagonal;
     let jOffset = 0;
-    const halfway = count / 2;
-    const moveAlongColumns = halfway < k;
+    const halfway = numberOfDiagonals / 2;
+    const moveAlongColumns = halfway < indexOfDiagonal;
+
     if (moveAlongColumns) {
-      iOffset = boardLength - 1 - k;
-      jOffset = k - Math.floor(halfway);
+      iOffset = boardLength - 1 - indexOfDiagonal;
+      jOffset = indexOfDiagonal - Math.floor(halfway);
     }
+
     const newFlippables = [];
     for (let flip of move.flippables) {
       const newFlip = {
@@ -777,6 +812,7 @@ class Game extends React.Component {
       };
       newFlippables.push(newFlip);
     }
+
     const newMove = {
       row: move.row - move.column + iOffset,
       column: move.column + jOffset,
@@ -786,10 +822,10 @@ class Game extends React.Component {
   }
 
   /**
-   * Merkitsee pelilaudalle sallittujen siirtojen ruudut.
+   * Marks board squares for legal moves
    * @param {Array<Move>} legalMoves
    * @param {Squares} squares
-   * @returns {Squares} Pelilauta, johon on merkitty sallitut siirrot.
+   * @returns {Squares}
    */
   markLegalSquares(legalMoves, squares) {
     const newSquares = this.copyMatrix(squares);
@@ -802,9 +838,9 @@ class Game extends React.Component {
   }
 
   /**
-   * Muuttaa pelilaudan sallittujen siirtojen ruudut tyhjiksi ruuduiksi.
+   * Changes legal squares to empty squares
    * @param {Squares} squares
-   * @returns {ruudut} Pelilauta, jossa sallitut ruudut on muutettu tyhjiksi.
+   * @returns {Squares}
    */
   clearLegalSquares(squares) {
     const newSquares = this.copyMatrix(squares);
@@ -820,8 +856,7 @@ class Game extends React.Component {
   }
 
   /**
-   * Palauttaa pelaajan pelilaudalla olevien nappuloiden lukumäärän.
-   * @param {number} player - 1: mustat, 2: valkoiset.
+   * @param {number} player - 1: black discs, 2: white discs
    * @param {Squares} squares
    * @returns {number}
    */
@@ -838,7 +873,6 @@ class Game extends React.Component {
   }
 
   /**
-   * Palauttaa vapaiden ruutujen lukumäärän pelilaudalla.
    * @param {Squares} squares
    * @returns {number}
    */
@@ -855,7 +889,7 @@ class Game extends React.Component {
   }
 
   /**
-   * Palauttaa kopion kaksiulotteisesta (primitiivi)matriisista.
+   * Copies a shallow copy of a two-dimensional array
    * @param {Array<Array<any>>} matrix
    */
   copyMatrix(matrix) {
@@ -867,12 +901,10 @@ class Game extends React.Component {
   }
 
   /**
-   * Käsittelee ruutujen dragenter-tapahtuman, eli tallentaa tilaan listan
-   * käännettävistä nappuloista, jos tähän ruutuun tehtäisiin siirto.
-   * @param {Object} event - Ruudun dragenter-tapahtuma.
-   * @param {number} marking - 0: tyhjä, 1: musta nappula, 2: valkoinen
-   * nappula, 3: sallittu siirto.
-   * @param {?Object} [square] - touchmove-tapahtumasta tuleva div-elementti.
+   * Adds to state the discs that would be flipped by this move
+   * @param {Object} event - dragEnter event for a square
+   * @param {number} marking - 0: empty, 1: black disc, 2: white disc, 3: legal move
+   * @param {?Object} [square] - div element coming from touchmove event
    */
   handleDragEnter(event, marking, square) {
     if (marking !== 3) {
@@ -880,9 +912,9 @@ class Game extends React.Component {
       return;
     }
     const target = square ? square : event.target;
-    const id = target.id; // muotoa r12s5
+    const id = target.id; // format: r12c5
     const rowIndex = id.indexOf("r") + 1;
-    const columnIndex = id.indexOf("s") + 1;
+    const columnIndex = id.indexOf("c") + 1;
     const rowStr = id.substring(rowIndex, columnIndex);
     const row = parseInt(rowStr);
     const columnStr = id.substring(columnIndex);
@@ -894,15 +926,15 @@ class Game extends React.Component {
   }
 
   /**
-   * Palauttaa listan ruutuun tehtävän siirron käännettävistä ruuduista.
-   * @param {number} row - Pelilaudan rivi, johon siirto tehtäisiin.
-   * @param {number} column - Pelilaudan sarake, johon siirto tehtäisiin.
-   * @param {Array<Move>} moves - Lista sallituista siirroista.
+   * Lists discs made flippable by a move to this square
+   * @param {number} row
+   * @param {number} column
+   * @param {Array<Move>} legalMoves
    * @returns {Array<Flippable>}
    */
-  getFlippables(row, column, moves) {
+  getFlippables(row, column, legalMoves) {
     const flippables = [];
-    for (let move of moves) {
+    for (let move of legalMoves) {
       if (move.row === row && move.column === column) {
         for (let flip of move.flippables) {
           flippables.push(flip);
@@ -912,58 +944,53 @@ class Game extends React.Component {
     return flippables;
   }
 
-  /**
-   * Käsittelee touchstart-tapahtuman
-   * @param {Object} event
-   */
   handleTouchStart(event) {
-    this.updateTouch(event);
+    this.updateTouchPosition(event);
   }
 
   /**
    * Päivittää ohjelman tilan kosketustapahtumissa.
-   * @param {Object} event - Ruudun touchstart- tai touchmove-tapahtuma.
+   * @param {Object} event - touchstart or touchmove event of a square
    */
-  updateTouch(event) {
-    // Koska kosketustapahtumissa välittyy vain elementti josta kosketus alkoi,
-    // niin tällä hetkellä kosketuksen alla oleva elementti on haettava sivulta
-    // koordinaattiensa perusteella.
+  updateTouchPosition(event) {
+    // Because touch events only contain the element where touch began,
+    // to find the element currently under the finger we must identify it through
+    // its location on the page.
     const x = event.touches[0].pageX;
     const y = event.touches[0].pageY;
     let target = document.elementFromPoint(x, y);
-    if (target == null || target.id[0] !== "r") {
+
+    // square IDs have format 'r2c9'
+    const notOverASquare = target == null || target.id[0] !== "r"
+    if (notOverASquare) {
       this.setState({
         flippables: [],
         touchX: x,
         touchY: y,
       });
     } else {
-      // Ollaan ruudun päällä.
       this.setState({ touchX: x, touchY: y });
       const marking = +target.dataset.marking;
       this.handleDragEnter(event, marking, target);
     }
   }
 
-  /**
-   * Käsittelee ruutujen touchmove-tapahtuman.
-   * @param {Object} event
-   */
   handleTouchMove(event) {
-    this.updateTouch(event);
+    this.updateTouchPosition(event);
   }
 
   handleTouchEnd(event) {
-    // Koska kosketustapahtumissa välittyy vain elementti josta kosketus alkoi,
-    // niin elementti, johon kosketus päättyy on haettava sivulta
-    // koordinaattiensa perusteella.
+    // Because touch events only contain the element where touch began,
+    // to find the element where touch ends we must identify it through
+    // its location on the page.
     this.setState({ flippables: [] });
     const x = this.state.touchX;
     const y = this.state.touchY;
     const target = document.elementFromPoint(x, y);
 
-    // Ainoastaan ruutuun saa pudottaa, ja niiden id on muotoa 'r2s9'
-    if (target == null || target.id[0] !== "r") {
+    // We only handle drops into squares, whose IDs have format 'r2c9'
+    const notOverASquare = target == null || target.id[0] !== "r"
+    if (notOverASquare) {
       return;
     }
     const row = +target.dataset.row;
@@ -973,12 +1000,11 @@ class Game extends React.Component {
   }
 
   /**
-   * Päivittää pelin tilan kun pelilaudan sallittuun ruutuun pudotetaan
-   * pelaajan siirron nappula.
-   * @param {Object} event - Ruutuun tehtävä drop-tapahtuma.
-   * @param {number} row - Kohderuudun rivi pelilaudalla.
-   * @param {number} column - Kohderuudun sarake pelilaudalla.
-   * @param {number} player - Vuorossa oleva pelaaja. 1: mustat, 2: valkoiset.
+   * Updates game state when a player disc is dropped into a legal square.
+   * @param {Object} event - drop event
+   * @param {number} row
+   * @param {number} column
+   * @param {number} player - 1: black disks, 2: white discs.
    */
   handleDrop(event, row, column, player) {
     const squares = this.state.squares;
@@ -989,8 +1015,11 @@ class Game extends React.Component {
       return;
     }
 
+    // Return if drag contained something other than the player's disk.
+    // For example if player drags some highlighted text.
+    // FIXME current condition doesn't work
     if (player !== 1 && player !== 2) {
-      return; // tapahtui virheellinen drop, esimerkiksi tekstiä.
+      return;
     }
     const newState = this.getNewState(row, column, player, this.state);
 
@@ -1008,28 +1037,27 @@ class Game extends React.Component {
   }
 
   /**
+   * Game state
    * @typedef {Object} State
-   * @property {Squares} squares - Pelilauta kun mahdolliset siirrot on merkitty.
-   * @property {number} count1 - Mustien nappuloiden lukumäärä laudalla.
-   * @property {number} count2 - Valkoisten nappuloiden lukumäärä laudalla.
-   * @property {number} emptySquares - Tyhjien ruutujen lukumäärä laudalla.
-   * @property {number} nextPlayer - 1: mustat, 2: valkoiset.
-   * @property {Array<Move>} legalMoves - Seuraavan vuoron sallitut
-   * siirrot.
-   * @property {Array<Flippable>} flippables - Siirrossa käännettävät
-   * vastustajan nappulat.
-   * @property {?number} winner - Kumpi pelaaja on voittanut, vai kumpikaan.
-   * @property {number} skippedTurns - Montako vuoroa on jätetty peräkkäin
-   * @property {boolean} turnWasSkipped - Hypättiinkö edellisen vuoron yli.
+   * @property {Squares} squares - current game situation
+   * @property {number} count1 - number of black disks on the board
+   * @property {number} count2 - number of white disks on the board
+   * @property {number} emptySquares - numberOfEmpty disks on the board
+   * @property {number} nextPlayer - 1 or 2
+   * @property {Array<Move>} legalMoves - legal moves for next turn
+   * @property {Array<Flippable>} flippables - opponent's disks potentially flipped by next move
+   * @property {?number} winner - which player won, or none yet
+   * @property {number} skippedTurns - number of successively skipped turns
+   * @property {boolean} turnWasSkipped - did we just skip a turn?
    */
 
   /**
-   * Palauttaa pelin uuden tilan, kun siirto tehdään.
-   * @param {number} row - Laudan rivi, johon tehtiin siirto.
-   * @param {number} column - Laudan sarake, johon tehtiin siirto.
-   * @param {number} player - 1: mustat, 2: valkoiset.
-   * @param {State} state - Pelin tila ennen siirtoa.
-   * @returns {State} Pelin tila siirron jälkeen.
+   * New game state after a move
+   * @param {number} row
+   * @param {number} column
+   * @param {number} player - 1 or 2
+   * @param {State} state - game state before the move
+   * @returns {State}
    */
   getNewState(row, column, player, state) {
     const squaresCopy = this.copyMatrix(state.squares);
@@ -1100,14 +1128,13 @@ class Game extends React.Component {
   }
 
   /**
-   * Palauttaa pelilaudan tilanteen, kun sallittuun ruutuun tehdyn siirron
-   * käännettävät vastustajan nappulat on käännetty.
-   * @param {number} row - Pelilaudan rivi, johon siirto tehtiin.
-   * @param {number} column - Pelilaudan sarake, johon siirto tehtiin.
-   * @param {number} player - 1: mustat, 2: valkoiset.
+   * Marks disks flipped by a move
+   * @param {number} row - row index of the move
+   * @param {number} column - column index of the move
+   * @param {number} player - 1 or 2
    * @param {Array<Move>} legalMoves
    * @param {Squares} squares
-   * @returns {Squares} Ruudut, kun siirron valtaamat nappulat on käännetty.
+   * @returns {Squares}
    */
   flipConqueredDisks(row, column, player, legalMoves, squares) {
     const moves = legalMoves.filter(
@@ -1444,7 +1471,7 @@ class Board extends React.Component {
         /* jshint ignore:start */
         const square = (
           <Square
-            key={"r" + i + "s" + j}
+            key={"r" + i + "c" + j}
             row={i}
             column={j}
             size={squareSize}
@@ -1555,7 +1582,7 @@ class Square extends React.Component {
 
     return (
       <div
-        id={"r" + row + "s" + column}
+        id={"r" + row + "c" + column}
         data-marking={marking}
         data-row={row}
         data-column={column}
