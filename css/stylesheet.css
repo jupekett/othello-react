@@ -12,7 +12,7 @@ body,
 }
 
 button,
-#button-asetukset-submit {
+#button-settings-submit {
   padding: 0.5em;
 }
 
@@ -20,29 +20,29 @@ p {
   margin: 0;
 }
 
-.div-keskitetty-sisalto {
+.div-centered-content {
   display: flex;
   justify-content: center;
 }
 
-.korostettu {
+.highlighted {
   font-weight: bold;
 }
 
-.piilotettu {
+.hidden {
   visibility: hidden;
 }
 
-#div-pelialue {
+#div-gamearea {
   width: 100%;
 }
 
-#div-sivu {
+#div-page {
   width: 100%;
   height: 100%;
 }
 
-#h1-paaotsikko {
+#h1-header-main {
   margin: 0;
   font-size: 3em;
   text-align: center;
@@ -59,11 +59,11 @@ label {
   font-size: 1.25em;
 }
 
-.asetusten-tausta {
+.settings-background {
   background-color: #43c043;
 }
 
-.div-nimikentta,
+.div-namefield,
 .div-slider {
   margin: 0 0 1.25em 0;
   display: flex;
@@ -75,7 +75,7 @@ label {
   padding: 0.25em;
 }
 
-#asetuslomake {
+#settings-form {
   font-size: 1.25em;
   width: 100%;
   display: flex;
@@ -106,58 +106,58 @@ td {
   text-align: center;
 }
 
-.circle-pelaaja1 {
+.circle-player1 {
   fill: black;
 }
 
-.circle-pelaaja2 {
+.circle-player2 {
   fill: white;
 }
 
-.div-pelaajan-tiedot1,
-.div-pelaajan-tiedot2 {
+.div-player-info1,
+.div-player-info2 {
   font-size: 1.25em;
   word-break: break-all;
   text-align: center;
 }
 
-.div-pelaajan-tiedot1 {
+.div-player-info1 {
   justify-self: end;
 }
 
-.div-pelaajan-tiedot2 {
+.div-player-info2 {
   justify-self: start;
 }
 
-.div-pelaajan-tiedot1,
-.div-pelaajan-tiedot2 > p {
+.div-player-info1,
+.div-player-info2 > p {
   text-align: center;
 }
 
-.div-nappula-drag {
+.div-disk-drag {
   display: inline-block;
 }
 
-#button-asetukset {
+#button-settings {
   position: absolute;
   top: 5px;
   left: 5px;
   font-size: 1em;
 }
 
-#div-tietoalue {
+#div-infoarea {
   width: 100%;
   display: grid;
   grid-template-columns: 2fr 1.5fr 2fr;
 }
 
-#p-selostus {
+#p-commentary {
   margin: 5px 0;
   font-size: 1.5em;
   text-align: center;
 }
 
-#th-pisteet {
+#th-points {
   font-size: 1.2em;
   font-weight: bold;
   text-align: center;
@@ -170,34 +170,34 @@ circle {
   stroke-width: 2;
 }
 
-.circle-kaannettava {
+.circle-flippable {
   fill: #999;
 }
 
-.ruutu {
+.square {
   touch-action: pinch-zoom;
   border: 1px solid rgb(173, 255, 126);
   background-color: #43c043;
   box-sizing: border-box;
 }
 
-.sallittu {
+.legal {
   background-color: #57ff57;
   border: 2px dashed white;
 }
 
-.vallattava {
+.flippable {
   fill: grey;
 }
 
-#div-lauta-container {
+#div-board-container {
   width: 100%;
   display: flex;
   justify-content: center;
   align-items: flex-start;
 }
 
-#lauta {
+#board {
   display: grid;
 }
 
@@ -215,25 +215,25 @@ circle {
     border: 1px solid grey;
   }
 
-  .div-pelaajan-tiedot1,
-  .div-pelaajan-tiedot2 {
+  .div-player-info1,
+  .div-player-info2 {
     font-size: 1em;
   }
 
-  #div-tietoalue {
+  #div-infoarea {
     width: 100%;
     grid-template-columns: 1fr 1fr 1fr;
   }
 
-  #h1-paaotsikko {
+  #h1-header-main {
     font-size: 2em;
   }
 
-  #p-selostus {
+  #p-commentary {
     font-size: 1em;
   }
 
-  #th-pisteet {
+  #th-points {
     font-size: 1em;
   }
 }

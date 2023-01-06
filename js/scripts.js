@@ -147,7 +147,7 @@ class App extends React.Component {
   render() {
     /* jshint ignore:start */
     const backgroundClass =
-      this.state.view === "settings" ? "asetusten-tausta" : "pelin-tausta";
+      this.state.view === "settings" ? "settings-background" : "game-background";
     const view =
       this.state.view === "settings" ? (
         <SettingsView
@@ -168,7 +168,7 @@ class App extends React.Component {
         />
       );
     return (
-      <div id="div-sivu" className={backgroundClass}>
+      <div id="div-page" className={backgroundClass}>
         <HeaderRow
           view={this.state.view}
           onClick={this.handleSettingsClick}
@@ -195,13 +195,13 @@ class HeaderRow extends React.Component {
       /* jshint ignore:start */
       <div id="div-otsikkorivi">
         <button
-          id="button-asetukset"
-          className={this.props.view === "settings" ? "piilotettu" : ""}
+          id="button-settings"
+          className={this.props.view === "settings" ? "hidden" : ""}
           onClick={this.handleSettingsClick}
         >
           Settings
         </button>
-        <h1 id="h1-paaotsikko">Othello</h1>
+        <h1 id="h1-header-main">Othello</h1>
       </div>
       /* jshint ignore:end */
     );
@@ -231,7 +231,7 @@ class SettingsView extends React.Component {
   render() {
     /* jshint ignore:start */
     return (
-      <form action="" id="asetuslomake" onSubmit={this.handleSubmit}>
+      <form action="" id="settings-form" onSubmit={this.handleSubmit}>
         <NameField
           player={1}
           value={this.props.name1}
@@ -252,9 +252,9 @@ class SettingsView extends React.Component {
           onChange={this.handleChange}
         />
         <input
-          id="button-asetukset-submit"
+          id="button-settings-submit"
           type="submit"
-          form="asetuslomake"
+          form="settings-form"
           value="Begin game"
         />
       </form>
@@ -281,9 +281,9 @@ class NameField extends React.Component {
   render() {
     return (
       /* jshint ignore:start */
-      <div className="div-nimikentta">
+      <div className="div-namefield">
         <label
-          className="label-nimikentta"
+          className="label-namefield"
           htmlFor={`name${this.props.player}`}
         >
           {`Player ${this.props.player} name:`}
@@ -317,7 +317,7 @@ class BoardSizeSlider extends React.Component {
     return (
       /* jshint ignore:start */
       <div className="div-slider">
-        <label htmlFor="laudanKoko">Board size:</label>
+        <label htmlFor="boardSize">Board size:</label>
         <p id="p-slider">{this.props.value + "x" + this.props.value}</p>
         <input
           type="range"
@@ -354,7 +354,7 @@ class Game extends React.Component {
       squares: markedSquaresAtStart,
       count1: 2,
       count2: 2,
-      emptySquares: props.boardSize * props.laudanKoko - 4,
+      emptySquares: props.boardSize * props.boardSize - 4,
       nextPlayer: firstPlayerToStart,
       skippedTurns: 0,
       turnWasSkipped: false,
@@ -949,7 +949,7 @@ class Game extends React.Component {
   }
 
   /**
-   * Päivittää ohjelman tilan kosketustapahtumissa.
+   * updates game state during touch events
    * @param {Object} event - touchstart or touchmove event of a square
    */
   updateTouchPosition(event) {
@@ -1171,7 +1171,7 @@ class Game extends React.Component {
     /* jshint ignore:start */
     return (
       <div
-        id="div-pelialue"
+        id="div-gamearea"
         // If we want touch to work on the entire game area, not only on board:
         /* onTouchMove={this.handleTouchMove} //
         onTouchEnd={this.handleTouchEnd} */
@@ -1194,7 +1194,7 @@ class Game extends React.Component {
           winner={this.state.winner}
           turnWasSkipped={this.state.turnWasSkipped}
         />
-        <div id="div-lauta-container">
+        <div id="div-board-container">
           <Board
             boardSize={this.props.boardSize}
             squareSize={this.props.squareSize}
@@ -1223,7 +1223,7 @@ class InfoArea extends React.Component {
   render() {
     return (
       /* jshint ignore:start */
-      <div id="div-tietoalue">
+      <div id="div-infoarea">
         <PlayersDraggableDisc
           name={this.props.name1}
           player={1}
@@ -1262,12 +1262,12 @@ function PlayersDraggableDisc(props) {
   const gameOver = props.winner != null;
   const isHidden = isOpponentsTurn || gameOver;
   const thisPlayerWon = props.player === props.winner;
-  const textClass = thisPlayerWon ? "korostettu" : "";
+  const textClass = thisPlayerWon ? "highlighted" : "";
   const discSize = props.windowWidth <= 600 ? 50 : 80; // Hardkoodattu
 
   return (
     /* jshint ignore:start */
-    <div className={"div-pelaajan-tiedot" + props.player}>
+    <div className={"div-player-info" + props.player}>
       <p className={textClass}>{props.name}</p>
       <DraggableDisk
         player={props.player}
@@ -1281,14 +1281,14 @@ function PlayersDraggableDisc(props) {
 }
 
 function PointsDisplay(props) {
-  const highlight1 = props.winner === 1 ? "korostettu" : "";
-  const highlight2 = props.winner === 2 ? "korostettu" : "";
+  const highlight1 = props.winner === 1 ? "highlighted" : "";
+  const highlight2 = props.winner === 2 ? "highlighted" : "";
   return (
     /* jshint ignore:start */
     <table>
       <thead>
         <tr>
-          <td id="th-pisteet" colSpan="2">
+          <td id="th-points" colSpan="2">
             Points
           </td>
         </tr>
@@ -1331,7 +1331,7 @@ class DraggableDisk extends React.Component {
     return (
       /* jshint ignore:start */
       <div
-        className="div-nappula-drag"
+        className="div-disk-drag"
         draggable={isDraggable}
         onDragStart={this.handleDragStart}
         onTouchStart={this.handleTouchStart}
@@ -1345,12 +1345,12 @@ class DraggableDisk extends React.Component {
 
 function Disk(props) {
   const squareSize = parseInt(props.squareSize);
-  const svgClass = props.isHidden ? "piilotettu" : "";
+  const svgClass = props.isHidden ? "hidden" : "";
   let circleClass;
   if (props.isFlippable) {
-    circleClass = "circle-kaannettava";
+    circleClass = "circle-flippable";
   } else {
-    circleClass = props.player === 1 ? "circle-pelaaja1" : "circle-pelaaja2";
+    circleClass = props.player === 1 ? "circle-player1" : "circle-player2";
   }
   return (
     /* jshint ignore:start */
@@ -1434,7 +1434,7 @@ class CommentatorText extends React.Component {
     );
     return (
       /* jshint ignore:start */
-      <p id="p-selostus">{commentary}</p>
+      <p id="p-commentary">{commentary}</p>
       /* jshint ignore:end */
     );
   }
@@ -1492,7 +1492,7 @@ class Board extends React.Component {
     return (
       /* jshint ignore:start */
       <div
-        id="lauta"
+        id="board"
         style={{
           gridTemplateColumns:
             `repeat(${boardSize}, ${squareSize}px)`,
@@ -1559,7 +1559,7 @@ class Square extends React.Component {
     const legal = 3;
 
     let disc;
-    let legalClass = "";
+    let legalClassAddition = "";
     if (marking === empty) {
       disc = null;
     } else if (marking === player1 || marking === player2) {
@@ -1571,7 +1571,7 @@ class Square extends React.Component {
         />
       );
     } else if (marking === legal) {
-      legalClass = " sallittu";
+      legalClassAddition = " legal";
     }
     const dimensions = {
       width: squareSize + "px",
@@ -1587,7 +1587,7 @@ class Square extends React.Component {
         data-row={row}
         data-column={column}
         style={dimensions}
-        className={"ruutu" + legalClass}
+        className={"square" + legalClassAddition}
         onDragEnter={this.handleDragEnter}
         onDragOver={this.handleDragOver}
         onDrop={this.handleDrop}
