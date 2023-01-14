@@ -53,13 +53,9 @@ class App extends React.Component {
     const infoAreaHeight = isSmallScreen ? 220 - mobileChromeHeaderHeight : 220;
 
     const usedHeight = windowHeight - infoAreaHeight;
-    const maxHeight =
-      usedHeight < infoAreaHeight
-        ? infoAreaHeight
-        : usedHeight;
+    const maxHeight = usedHeight < infoAreaHeight ? infoAreaHeight : usedHeight;
 
-    let boardWidth =
-      windowWidth < maxHeight ? windowWidth : maxHeight;
+    let boardWidth = windowWidth < maxHeight ? windowWidth : maxHeight;
     const squareSize = boardWidth / this.state.boardSize;
 
     return Math.floor(squareSize);
@@ -147,7 +143,9 @@ class App extends React.Component {
   render() {
     /* jshint ignore:start */
     const backgroundClass =
-      this.state.view === "settings" ? "settings-background" : "game-background";
+      this.state.view === "settings"
+        ? "settings-background"
+        : "game-background";
     const view =
       this.state.view === "settings" ? (
         <SettingsView
@@ -169,10 +167,7 @@ class App extends React.Component {
       );
     return (
       <div id="div-page" className={backgroundClass}>
-        <HeaderRow
-          view={this.state.view}
-          onClick={this.handleSettingsClick}
-        />
+        <HeaderRow view={this.state.view} onClick={this.handleSettingsClick} />
         {view}
       </div>
     );
@@ -282,10 +277,7 @@ class NameField extends React.Component {
     return (
       /* jshint ignore:start */
       <div className="div-namefield">
-        <label
-          className="label-namefield"
-          htmlFor={`name${this.props.player}`}
-        >
+        <label className="label-namefield" htmlFor={`name${this.props.player}`}>
           {`Player ${this.props.player} name:`}
         </label>
         <input
@@ -364,21 +356,20 @@ class Game extends React.Component {
       touchX: 0,
       touchY: 0,
     };
-    this.handleDragEnter = this.handleDragEnter.bind(this);
-    this.handleDrop = this.handleDrop.bind(this);
+    this.handleMouseEnter = this.handleMouseEnter.bind(this);
+    this.handleClick = this.handleClick.bind(this);
     this.handleTouchStart = this.handleTouchStart.bind(this);
     this.handleTouchMove = this.handleTouchMove.bind(this);
     this.handleTouchEnd = this.handleTouchEnd.bind(this);
-    this.updateTouchPosition = this.updateTouchPosition.bind(this);
+    this.eTouchPosition = this.updateTouchPosition.bind(this);
     this.calculateWinner = this.calculateWinner.bind(this);
     this.flipConqueredDisks = this.flipConqueredDisks.bind(this);
     this.markLegalSquares = this.markLegalSquares.bind(this);
     this.clearLegalSquares = this.clearLegalSquares.bind(this);
     this.calculateLegalMoves = this.calculateLegalMoves.bind(this);
     this.calculateMovesForAllRows = this.calculateMovesForAllRows.bind(this);
-    this.calculateMovesForAllColumns = this.calculateMovesForAllColumns.bind(
-      this
-    );
+    this.calculateMovesForAllColumns =
+      this.calculateMovesForAllColumns.bind(this);
   }
 
   /**
@@ -793,7 +784,12 @@ class Game extends React.Component {
    * @param {number} boardLength
    * @returns {Move} new move whose coordinates are human-readable as actual board coordinates.
    */
-  transformRisingDiagonalIndices(move, indexOfDiagonal, numberOfDiagonals, boardLength) {
+  transformRisingDiagonalIndices(
+    move,
+    indexOfDiagonal,
+    numberOfDiagonals,
+    boardLength
+  ) {
     let iOffset = boardLength - 1 - 2 * indexOfDiagonal;
     let jOffset = 0;
     const halfway = numberOfDiagonals / 2;
@@ -902,12 +898,12 @@ class Game extends React.Component {
 
   /**
    * Adds to state the discs that would be flipped by this move
-   * @param {Object} event - dragEnter event for a square
-   * @param {number} marking - 0: empty, 1: black disc, 2: white disc, 3: legal move
+   * @param {Object} event - hover event for a square
+   * @param {number} squareType - 0: empty, 1: black disc, 2: white disc, 3: legal move
    * @param {?Object} [square] - div element coming from touchmove event
    */
-  handleDragEnter(event, marking, square) {
-    if (marking !== 3) {
+  handleMouseEnter(event, squareType, square) {
+    if (squareType !== 3) {
       this.setState({ flippables: [] });
       return;
     }
@@ -961,7 +957,7 @@ class Game extends React.Component {
     let target = document.elementFromPoint(x, y);
 
     // square IDs have format 'r2c9'
-    const notOverASquare = target == null || target.id[0] !== "r"
+    const notOverASquare = target == null || target.id[0] !== "r";
     if (notOverASquare) {
       this.setState({
         flippables: [],
@@ -970,8 +966,8 @@ class Game extends React.Component {
       });
     } else {
       this.setState({ touchX: x, touchY: y });
-      const marking = +target.dataset.marking;
-      this.handleDragEnter(event, marking, target);
+      const squareType = +target.dataset.squaretype;
+      this.handleMouseEnter(event, squareType, target);
     }
   }
 
@@ -989,14 +985,14 @@ class Game extends React.Component {
     const target = document.elementFromPoint(x, y);
 
     // We only handle drops into squares, whose IDs have format 'r2c9'
-    const notOverASquare = target == null || target.id[0] !== "r"
+    const notOverASquare = target == null || target.id[0] !== "r";
     if (notOverASquare) {
       return;
     }
     const row = +target.dataset.row;
     const column = +target.dataset.column;
     const player = this.state.nextPlayer;
-    this.handleDrop(event, row, column, player);
+    this.handleClick(event, row, column, player);
   }
 
   /**
@@ -1006,21 +1002,15 @@ class Game extends React.Component {
    * @param {number} column
    * @param {number} player - 1: black disks, 2: white discs.
    */
-  handleDrop(event, row, column, player) {
+  handleClick(event, row, column, player) {
     const squares = this.state.squares;
-    const marking = squares[row][column];
+    const squareType = squares[row][column];
     const legal = 3;
 
-    if (marking !== legal) {
+    if (squareType !== legal) {
       return;
     }
 
-    // Return if drag contained something other than the player's disk.
-    // For example if player drags some highlighted text.
-    // FIXME current condition doesn't work
-    if (player !== 1 && player !== 2) {
-      return;
-    }
     const newState = this.getNewState(row, column, player, this.state);
 
     let stateForDoubleTurn;
@@ -1072,13 +1062,9 @@ class Game extends React.Component {
       clearedSquares
     );
 
-    const nextPlayer =
-      0 < state.skippedTurns ? player : 1 + (player % 2);
+    const nextPlayer = 0 < state.skippedTurns ? player : 1 + (player % 2);
 
-    const newLegalMoves = this.calculateLegalMoves(
-      nextPlayer,
-      flippedSquares
-    );
+    const newLegalMoves = this.calculateLegalMoves(nextPlayer, flippedSquares);
 
     const newEmptySquares = this.countEmptySquares(flippedSquares);
     const emptySquaresLeft = 0 < newEmptySquares;
@@ -1089,15 +1075,14 @@ class Game extends React.Component {
     const newSkippedTurns = turnWillBeSkipped ? ++state.skippedTurns : 0;
     const tooManySkippedTurnsInARow = newSkippedTurns === 2;
 
-    const gameEnds = boardIsFull
-      || tooManySkippedTurnsInARow
-      || (this.state.turnWasSkipped && noLegalmoves);
+    const gameEnds =
+      boardIsFull ||
+      tooManySkippedTurnsInARow ||
+      (this.state.turnWasSkipped && noLegalmoves);
 
     const newCount1 = this.countPlayerDiscs(1, flippedSquares);
     const newCount2 = this.countPlayerDiscs(2, flippedSquares);
-    const winner = gameEnds
-      ? this.calculateWinner(newCount1, newCount2)
-      : null;
+    const winner = gameEnds ? this.calculateWinner(newCount1, newCount2) : null;
 
     // Empty squares are added to winner's total
     const count1Augmented =
@@ -1108,10 +1093,7 @@ class Game extends React.Component {
     // If opponent has no legal moves, current player continues
     const nextPlayerForReal = noLegalmoves ? player : nextPlayer;
 
-    const markedSquares = this.markLegalSquares(
-      newLegalMoves,
-      flippedSquares
-    );
+    const markedSquares = this.markLegalSquares(newLegalMoves, flippedSquares);
 
     const newState = {
       squares: markedSquares,
@@ -1202,8 +1184,8 @@ class Game extends React.Component {
             legalMoves={this.state.legalMoves}
             flippables={this.state.flippables}
             nextPlayer={this.state.nextPlayer}
-            onDragEnter={this.handleDragEnter}
-            onDrop={this.handleDrop}
+            onMouseEnter={this.handleMouseEnter}
+            onDrop={this.handleClick}
             onTouchStart={this.handleTouchStart}
             onTouchMove={this.handleTouchMove}
             onTouchEnd={this.handleTouchEnd}
@@ -1224,7 +1206,7 @@ class InfoArea extends React.Component {
     return (
       /* jshint ignore:start */
       <div id="div-infoarea">
-        <PlayersDraggableDisc
+        <PlayersDisc
           name={this.props.name1}
           player={1}
           nextPlayer={this.props.nextPlayer}
@@ -1241,7 +1223,7 @@ class InfoArea extends React.Component {
           points2={this.props.count2}
           winner={this.props.winner}
         />
-        <PlayersDraggableDisc
+        <PlayersDisc
           name={this.props.name2}
           player={2}
           nextPlayer={this.props.nextPlayer}
@@ -1257,25 +1239,55 @@ class InfoArea extends React.Component {
   }
 }
 
-function PlayersDraggableDisc(props) {
+function PlayersDisc(props) {
   const isOpponentsTurn = props.player !== props.nextPlayer;
   const gameOver = props.winner != null;
   const isHidden = isOpponentsTurn || gameOver;
   const thisPlayerWon = props.player === props.winner;
   const textClass = thisPlayerWon ? "highlighted" : "";
-  const discSize = props.windowWidth <= 600 ? 50 : 80; // Hardkoodattu
+  const discSize = props.windowWidth <= 600 ? 50 : 80; // hardcoded
 
   return (
     /* jshint ignore:start */
     <div className={"div-player-info" + props.player}>
       <p className={textClass}>{props.name}</p>
-      <DraggableDisk
+      <Disc
         player={props.player}
         squareSize={discSize}
         isHidden={isHidden}
         onTouchStart={props.onTouchStart}
       />
     </div>
+    /* jshint ignore:end */
+  );
+}
+
+function Disc(props) {
+  const squareSize = parseInt(props.squareSize);
+  const svgClass = props.isHidden ? "hidden" : "";
+  let circleClass;
+  if (props.isFlippable) {
+    circleClass = "circle-flippable";
+  } else {
+    circleClass = props.player === 1 ? "circle-player1" : "circle-player2";
+  }
+  return (
+    /* jshint ignore:start */
+    <svg
+      version="1.1"
+      baseProfile="full"
+      width={squareSize}
+      height={squareSize}
+      xmlns="http://www.w3.org/2000/svg"
+      className={svgClass}
+    >
+      <circle
+        className={circleClass}
+        cx={squareSize * 0.5}
+        cy={squareSize * 0.5}
+        r={squareSize * 0.45}
+      />
+    </svg>
     /* jshint ignore:end */
   );
 }
@@ -1304,71 +1316,6 @@ function PointsDisplay(props) {
         </tr>
       </tbody>
     </table>
-    /* jshint ignore:end */
-  );
-}
-
-/**
- * Player's draggable disk to help mimic a real board game.
- */
-class DraggableDisk extends React.Component {
-  constructor(props) {
-    super(props);
-    this.handleDragStart = this.handleDragStart.bind(this);
-    this.handleTouchStart = this.handleTouchStart.bind(this);
-  }
-
-  handleDragStart(event) {
-    event.dataTransfer.effectAllowed = "all";
-  }
-
-  handleTouchStart(event) {
-    this.props.onTouchStart(event);
-  }
-
-  render() {
-    const isDraggable = !this.props.isHidden;
-    return (
-      /* jshint ignore:start */
-      <div
-        className="div-disk-drag"
-        draggable={isDraggable}
-        onDragStart={this.handleDragStart}
-        onTouchStart={this.handleTouchStart}
-      >
-        <Disk {...this.props} />
-      </div>
-      /* jshint ignore:end */
-    );
-  }
-}
-
-function Disk(props) {
-  const squareSize = parseInt(props.squareSize);
-  const svgClass = props.isHidden ? "hidden" : "";
-  let circleClass;
-  if (props.isFlippable) {
-    circleClass = "circle-flippable";
-  } else {
-    circleClass = props.player === 1 ? "circle-player1" : "circle-player2";
-  }
-  return (
-    /* jshint ignore:start */
-    <svg
-      version="1.1"
-      baseProfile="full"
-      width={squareSize}
-      height={squareSize}
-      xmlns="http://www.w3.org/2000/svg"
-      className={svgClass}
-    >
-      <circle
-        className={circleClass}
-        cx={squareSize * 0.5}
-        cy={squareSize * 0.5}
-        r={squareSize * 0.45}
-      />
-    </svg>
     /* jshint ignore:end */
   );
 }
@@ -1463,11 +1410,7 @@ class Board extends React.Component {
     const squareSize = this.props.squareSize;
     for (let i = 0; i < boardSize; i++) {
       for (let j = 0; j < boardSize; j++) {
-        const isFlippable = this.isSquareFlippable(
-          i,
-          j,
-          this.props.flippables
-        );
+        const isFlippable = this.isSquareFlippable(i, j, this.props.flippables);
         /* jshint ignore:start */
         const square = (
           <Square
@@ -1475,10 +1418,10 @@ class Board extends React.Component {
             row={i}
             column={j}
             size={squareSize}
-            marking={this.props.squares[i][j]}
+            squareType={this.props.squares[i][j]}
             isFlippable={isFlippable}
             nextPlayer={this.props.nextPlayer}
-            onDragEnter={this.props.onDragEnter}
+            onMouseEnter={this.props.onMouseEnter}
             onDrop={this.props.onDrop}
             onTouchStart={this.props.onTouchStart}
             onTouchMove={this.props.onTouchMove}
@@ -1494,8 +1437,7 @@ class Board extends React.Component {
       <div
         id="board"
         style={{
-          gridTemplateColumns:
-            `repeat(${boardSize}, ${squareSize}px)`,
+          gridTemplateColumns: `repeat(${boardSize}, ${squareSize}px)`,
         }}
       >
         {squares}
@@ -1509,26 +1451,19 @@ class Square extends React.Component {
   constructor(props) {
     super(props);
     this.state = { isFlippable: this.props.isFlippable };
-    this.handleDragEnter = this.handleDragEnter.bind(this);
-    this.handleDragOver = this.handleDragOver.bind(this);
-    this.handleDrop = this.handleDrop.bind(this);
+    this.handleMouseEnter = this.handleMouseEnter.bind(this);
+    this.handleClick = this.handleClick.bind(this);
     this.handleTouchStart = this.handleTouchStart.bind(this);
     this.handleTouchMove = this.handleTouchMove.bind(this);
     this.handleTouchEnd = this.handleTouchEnd.bind(this);
   }
 
-  handleDragEnter(event) {
-    // attach information about which kind of square we landed into.
-    const marking = this.props.marking;
-    this.props.onDragEnter(event, marking);
+  handleMouseEnter(event) {
+    const squareType = this.props.squareType;
+    this.props.onMouseEnter(event, squareType);
   }
 
-  handleDragOver(event) {
-    event.preventDefault();
-    event.dataTransfer.dropEffect = "copy";
-  }
-
-  handleDrop(event) {
+  handleClick(event) {
     event.preventDefault();
     const row = this.props.row;
     const column = this.props.column;
@@ -1552,7 +1487,7 @@ class Square extends React.Component {
   render() {
     /* jshint ignore:start */
     const squareSize = this.props.size;
-    const marking = this.props.marking;
+    const squareType = this.props.squareType;
     const empty = 0;
     const player1 = 1;
     const player2 = 2;
@@ -1560,17 +1495,17 @@ class Square extends React.Component {
 
     let disc;
     let legalClassAddition = "";
-    if (marking === empty) {
+    if (squareType === empty) {
       disc = null;
-    } else if (marking === player1 || marking === player2) {
+    } else if (squareType === player1 || squareType === player2) {
       disc = (
-        <Disk
-          player={this.props.marking}
+        <Disc
+          player={this.props.squareType}
           squareSize={squareSize}
           isFlippable={this.props.isFlippable}
         />
       );
-    } else if (marking === legal) {
+    } else if (squareType === legal) {
       legalClassAddition = " legal";
     }
     const dimensions = {
@@ -1583,14 +1518,13 @@ class Square extends React.Component {
     return (
       <div
         id={"r" + row + "c" + column}
-        data-marking={marking}
+        data-squaretype={squareType}
         data-row={row}
         data-column={column}
         style={dimensions}
         className={"square" + legalClassAddition}
-        onDragEnter={this.handleDragEnter}
-        onDragOver={this.handleDragOver}
-        onDrop={this.handleDrop}
+        onMouseEnter={this.handleMouseEnter}
+        onClick={this.handleClick}
         onTouchStart={this.handleTouchStart}
         onTouchMove={this.handleTouchMove}
         onTouchEnd={this.handleTouchEnd}
